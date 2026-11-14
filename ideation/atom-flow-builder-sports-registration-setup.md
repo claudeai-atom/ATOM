@@ -1516,3 +1516,100 @@ top of the same screen, not a new pane or a re-architecture.
 
 **Still nothing committed to `atom-context.md`/`backlog.md`** — same
 gating as the rest of this thread.
+
+# 37. Registration Setup splits into two parallel branches — Sports-Based vs. Non-sport Registration (2026-11-12)
+
+## 37.1 Trigger
+
+Gap 2 of `2026-11-12-flow-builder-registration-quota-setup-gaps.md`
+(itself scoping the research in `2026-11-05-open-events-and-non-sport-
+usertype-forms-research.md`): §34's Joining Form tree is forced through
+a Sport parent (`Sport → User Type → Sub-Type → Joining Form`), with no
+home for User Types that are genuinely sport-agnostic — Official,
+Support Staff, Volunteer, already sitting in the §15 User Type Library
+with nowhere to attach a form.
+
+## 37.2 Resolution — proposed by Abhijeet, matches the research-recommended shape
+
+Opening the Registration Setup node now presents **two parallel
+branches**, not a single tree:
+
+- **Option 1 — Sports-Based Registration.** Unchanged from §34/§35:
+  select Sport → select/create User Type or Sub-Type under that Sport →
+  build the Joining Form (MA-locked eligibility section + Industry
+  palette, per §34.3).
+- **Option 2 — Non-sport Registration.** New: select/create a User Type
+  or Sub-Type directly (**no Sport axis at all**) → build the Joining
+  Form. Since there's no Sport, there's no Discipline eligibility
+  criteria to capture — no locked MA section, Industry's palette only.
+
+This is the **parallel non-sport tree keyed on User Type** structure the
+2026-11-05 research identified as the pattern used by both SportsEngine
+(Player / Coach-Staff / Self registration types) and TeamSnap (separate
+Staff Registrations track) — not the "General/Organization pseudo-Sport
+bucket" alternative that research flagged as cheaper but semantically
+muddy. **Closes question 10** of the research doc's open-questions list.
+
+## 37.3 Coexistence — CONFIRMED, both branches live in the same node
+
+**Confirmed via AskUserQuestion:** the two options are **not** an
+exclusive, whole-Project fork. Both branches coexist inside the same
+Registration Setup node — an Industry can build Athlete/Coach forms
+under Option 1 *and* Volunteer/Official/Media forms under Option 2 in
+the same Project, same node, same Publish gate. This matches the
+realistic case (most Projects have both playing participants and
+non-playing staff) and avoids forcing an either/or choice that the
+single-Project reality doesn't support.
+
+## 37.4 Quota interaction for Option 2 — RESOLVED for v1 (quota-exempt); Max/Min capping flagged for a future pass
+
+**Resolved 2026-11-12 (v1 default):** Option 2 User Types/Sub-Types are
+**quota-exempt** — anyone who completes the form is in, no ceiling, no
+Quota Setup entry required or possible for them in v1. This closes
+research question 11 for now and un-parks §37.4: Quota Setup's node
+structure (Sports Setup → Registration Setup → Quota Setup →
+Registration & Nomination) does not need an Option-2 branch today, and
+the per-Sport/Option-2 "Open Registration" toggle (§6 of
+`atom-flow-builder-registration-nomination.md`) applies to Option 2 with
+no quota precondition at all — only its own Registration Setup forms
+need to be Published.
+
+**Explicitly flagged for a future phase, not now:** Abhijeet wants the
+*option* to set a **Max/Min headcount at Project granularity** per
+Option 2 User Type/Sub-Type later (e.g., capping total Volunteers or
+Officials for the whole event) — i.e., a quota, just scoped to the
+Project rather than a Sport/Discipline. **Lower build risk than a
+from-scratch feature:** Quota Setup Level 1's entry structure is already
+`(Sport Discipline **or** Sport **or** Project) × User Type/Sub-Type`
+(§6, "Final Locked Scope") — **Project granularity already exists** as a
+choice in the data model. The gap is narrower than it first looks: the
+guided "+Add Quota" flow (§104/§273) and the whole Quota Setup canvas are
+currently reached only from a Sport-first path (the left rail is a Sport
+rail, §3/§4), so Option 2 User Types have no way to *reach* a Project-
+granularity entry today, even though the entry shape itself could already
+represent one. The future work is mainly a **new entry point** into the
+existing Project-granularity shape, not a new quota shape. Not designed
+further here — revisit when this phase is prioritized.
+
+## 37.5 Still open / not yet re-discussed
+
+- §15's existing Official/Support Staff/Volunteer Library entries, if any
+  were already configured under a Sport (per §34's forced structure) —
+  does the new Option 2 give Industry a path to move them, or do they
+  stay as independent Sport-scoped entries alongside a fresh Option-2
+  build? Low priority — nothing is live yet, this thread is still
+  ideation-stage.
+- Research question 12 (reconciling the §15 Library vs. the old
+  Sport-forced tree) is effectively answered by this resolution — Option
+  2 is exactly the "stop being forced under a Sport" path research asked
+  about — but not explicitly closed out in the research doc itself.
+- §37.4's quota question is now resolved for v1 (quota-exempt); the
+  future Project-granularity Max/Min option remains undesigned past the
+  "new entry point into an existing shape" framing in §37.4.
+- Registration & Nomination (§2.6–§2.8) also hasn't been walked through
+  for an Option-2 (non-sport, no Discipline) registration path yet,
+  beyond the toggle/no-Nomination/Institution-flag resolution already
+  recorded in `atom-flow-builder-registration-nomination.md` §6.
+
+**Still nothing committed to `atom-context.md`/`backlog.md`** — same
+gating as the rest of this thread.

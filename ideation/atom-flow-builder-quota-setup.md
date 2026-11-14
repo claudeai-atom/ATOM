@@ -234,6 +234,11 @@ Enforcement (hard block): `Σ Q ≤ Max Team`.
   It waits for Level 2's full rollup — i.e. every sport published — before
   any Institution can begin registering or nominating athletes, even if
   some sports (e.g. Swimming) finished long before others (e.g. Athletics).
+  — **SUPERSEDED 2026-11-12** — see `atom-flow-builder-registration-
+  nomination.md` §6: Industry now gets a per-Sport "Open Registration"
+  toggle, available once that sport's Level 2 genuinely Publishes (Min
+  still hard-enforced, no change there), so Swimming finishing early can
+  actually open early instead of waiting on Athletics.
 
 ---
 
@@ -326,7 +331,10 @@ Specifically:
   override. Level 2 node-level status auto-rolls up once every sport
   publishes.
 - Registration & Nomination (next node) gates on Level 2's full rollup, not
-  per-sport.
+  per-sport. — **SUPERSEDED 2026-11-12.** Min-enforcement/no-override above
+  is unchanged, but Industry now gets an explicit, per-Sport "Open
+  Registration" toggle instead of an automatic whole-node rollup — see
+  `atom-flow-builder-registration-nomination.md` §6.
 
 ## Permission & Views
 - Roles: Master Admin, Industry, Institution (Individual out of scope).
@@ -510,7 +518,13 @@ self-registered pool**, not per-contingent.
   withdrawal-brittleness flag (Item 4, carried forward, now also
   covering Open).
 
-## 9.5 Team under Open — individuals self-register, Selection distributes them into role slots — CONFIRMED 2026-09-10
+## 9.5 Team under Open — individuals self-register, Selection distributes them into role slots — SUPERSEDED 2026-11-13, see §9.8
+
+**Superseded 2026-11-13 — see §9.8 for the current model.** This section
+described free-agent individuals (what §9.7 item 7 later called Path B) as
+the only entry side for Team Disciplines under Open. §9.8's My Teams flow
+replaces this as the primary (and, for now, only) model. Kept below for
+history/context, not current design.
 
 Abhijeet's own worked example ("Cricket — Mens T20... 100 Individuals can
 register with maybe certain User Type/Sub-Type... 50 can play") describes
@@ -534,16 +548,218 @@ of an Institution's own roster.
    pool into Main/Reserve (or Team role-slots) — same exact-fill Publish
    gate as Nomination.
 
-**Open items, not resolved in this pass:**
-- Whether registration can be manually closed **before** `Max Entries` is
-  reached (a deadline rather than a pure capacity cutoff) — not
-  discussed.
-- Selection method is assumed **manual** (drag/select by Industry or
-  Institution, matching "decided by the Industry or Institution who has
-  permission") — research surfaced lottery-based selection as a common
-  alternative for oversubscribed events; not adopted here, flagged as a
-  possible future option, not v1 scope.
-- §9.5's Team-under-Open resolution needs explicit confirmation.
+**Superseded 2026-11-12 — all items below resolved, see §9.7.**
+
+## 9.7 Gap 1 lifecycle resolution (2026-11-12) — closes all 7 items queued in the 2026-11-05 research doc
+
+Resolves `2026-11-12-flow-builder-registration-quota-setup-gaps.md` Gap 1
+and the 7 open questions in `2026-11-05-open-events-and-non-sport-
+usertype-forms-research.md`. All confirmed via AskUserQuestion, numbered
+to match that doc's question list:
+
+1. **Deadline + cap — ADD.** An optional **Registration Deadline** sits
+   alongside `Max Entries`; Self-Register closes on whichever fires
+   first. Purely additive to §9.3 — `Max Entries` is unchanged, the
+   deadline is optional and reuses the same deadline/scheduler substrate
+   already used elsewhere (Eligibility cutoff §10.3, Command deadline
+   §7.7.5, Invite "Expires on" §7.7.6).
+2. **Lottery — ADD, as a co-equal alternative to manual, Industry's
+   choice.** Selection gets a method choice: **Manual** (existing drag-
+   and-drop, §9.4, unchanged) or **Random draw**. Industry picks per
+   Selection instance which to run; a random draw auto-populates the
+   Main/Reserve zones instead of manual dragging, same target math
+   either way (§9.3 unaffected). Weighted-ticket lottery (rewards repeat
+   annual applicants across editions) is still out — no multi-edition
+   concept in a single ATOM Project.
+3. **Explicit applicant/pending state — ADD.** Two new surfaced states:
+   **"Self-Register closed/full"** once `Max Entries` or the deadline is
+   hit, and a per-applicant **"Submitted — pending Selection"** status
+   until Selection runs. Closes a real gap — §9 previously had no status
+   for the window between cap-hit and Selection.
+4. **Reopen/extend — pre-Selection only.** Raising `Max Entries` or
+   extending the Registration Deadline is allowed **before** Selection
+   runs. Editing **after** Selection has run/Published is explicitly
+   **out of scope** — collides with the already-flagged, unsolved
+   edit-after-registration teardown problem (same Item 4 withdrawal-
+   brittleness class). Cross-edition deferral (carrying a place to a
+   future edition) is **out of scope** — multi-edition concept, doesn't
+   fit a single ATOM Project.
+5. **Reserve/waitlist promotion — manual, with a reopen affordance (the
+   locked rule stands).** Considered and **rejected** the auto-promotion
+   alternative (offer + time-boxed claim window + auto-advance, the
+   RunSignup/Western States pattern) — it would have changed the locked
+   "Reserve promoted manually, no auto-promotion" rule. Instead: a
+   Main-zone withdrawal **reopens that slot as a drag target**; Industry/
+   permitted Institution still manually drags the next Reserve person in.
+   Lighter touch, rule stays intact. Item 4 (withdrawal brittleness)
+   remains otherwise unsolved — this only adds the reopening affordance,
+   not a fix for exact-match brittleness generally.
+6. **Selection-outcome notifications — design now, not deferred.** ATOM
+   already has a base Notifications capability (§8.1, the same mechanism
+   invite-expiry reminders already use, §7.7.6) — this isn't gated on a
+   future phase. Selection Publish should fire a notification to every
+   applicant: Selected / on Reserve / not selected. Not designed further
+   here (exact copy/timing), just confirmed in-scope and unblocked.
+7. **Team-under-Open — BOTH a captain-led and a free-agent path,
+   confirmed via market research. SUPERSEDED 2026-11-13 — see §9.8.**
+   Abhijeet's 2026-11-13 My Teams flow design drops the free-agent path
+   for now ("We don't need this flow now. My flow will be the one") —
+   only captain-led whole-team entry is in scope. Explicitly recorded as
+   a supersession, not a silent overwrite: the free-agent path isn't
+   ruled impossible, just dropped from active design pending revisit.
+   Kept below for history:
+   - **Path A — Captain-led whole-team entry.** A captain/manager
+     registers the pre-formed team in one submission, full roster
+     already role-assigned — reuses the existing Closed-mode role-slot
+     roster mechanic (§2.7 of `atom-flow-builder-registration-
+     nomination.md`), just self-service instead of Institution-
+     submitted.
+   - **Path B — Free-agent individual entry.** Individuals self-register
+     into the flat pool, **forced to pick a Sub-Type/role at
+     registration** — without this, Selection has an untagged pool and
+     can't deterministically fill a composite team's role-slot template.
+     This is exactly §9.5's already-confirmed model, now correctly scoped
+     to only this path (not the only path).
+   - Selection (manual or lottery, per item 2) builds composite "house"
+     teams from Path B's leftover free agents, and/or tops up an
+     under-strength Path-A team from the pool — exact mechanics for
+     mixing the two pools **not designed further here**, flagged for the
+     next pass.
+   - **Sources:** [Captain registers a team for a tournament — omni-league](https://github.com/jasonbryan/omni-league/issues/340), [Captain registers a team for a season — omni-league](https://github.com/jasonbryan/omni-league/issues/129), [Create a tournament Part 1 — OpenSports](https://opensports.net/blog/create-a-tournament-on-opensports), [Captain & Player Registration — PowerPHockey/SportNgin](https://powerphockey.sportngin.com/reg), [Adult Sports Leagues — City of Ventura](https://www.cityofventura.ca.gov/608/Adult-Sports-Leagues), [Free Agents — Oregon State Rec Sports](https://recsports.oregonstate.edu/sports/intramurals/free-agents).
+
+**Reconciliation with Gap 7's per-Sport toggle — resolved 2026-11-12.**
+The per-Sport "Open Registration" toggle (`atom-flow-builder-
+registration-nomination.md` §6.2) was defined with a Closed-mode
+precondition ("that Sport's Level 2 Publishes") that doesn't literally
+apply here, since Open has no Level 2 (§9.2). For an Open Sport, the
+toggle's precondition is this section's **Open Quota Publish** instead —
+confirmed as the correct Open-shaped equivalent, not a different rule.
+
+**Still open, flagged for the next design pass, not blocking the above:**
+- ~~How a Path-A (captain-led) team and Path-B (free-agent) pool interact
+  against the same `Max Entries`/Selection-target numbers~~ — **RESOLVED
+  2026-11-13, see §9.8.** Moot: Path B is dropped for now, only Path A
+  (via My Teams) is in scope.
+- Exact notification copy/timing for item 6.
+- Lottery sub-quota structure (e.g. drawing separately per Sub-Type) —
+  noted in the 2026-11-05 research as a possible future extension, not
+  raised again here, not adopted.
+
+## 9.8 Team under Open, revised model (2026-11-13) — persistent My Teams entity, captain-only entry, no Industry-authored role breakdown
+
+**Supersedes §9.5 and §9.7 item 7's "both paths" resolution.** Abhijeet
+brought a fully worked UX flow (My Teams → Manage Roster → Apply as Team)
+that reframes Team-under-Open more fundamentally than a cap-accounting
+tweak — Team becomes a **persistent, ATOM-wide entity**, built once and
+reusable across Projects/events, not something assembled fresh inside a
+single Project's registration. Free-agent individual entry (Path B) is
+dropped for now, not ruled out permanently — Abhijeet: "We don't need this
+flow now. My flow will be the one."
+
+### 9.8.1 The flow, as given
+
+1. An Individual registers on ATOM, completes their profile, verifies
+   contact details.
+2. Navigates to **My Teams** → **Create Team**.
+3. Enters Team Name, Sport, Gender Category, Age Category (if
+   applicable), Team Logo, Description.
+4. Saves. The creator has no special global Role or User Type from this —
+   see §9.8.2.
+5. Creator opens the team's **Manage Roster**, searches existing ATOM
+   Individuals (name/email/mobile), sends membership invitations.
+   - Already-registered invitees see it under **My Rosters → Invitations**
+     and accept/reject.
+   - Not-yet-registered invitees get an email/mobile link, register, then
+     see the same pending invitation under My Rosters → Invitations.
+6. Accepted invitees become confirmed roster members. Creator repeats
+   until roster is complete, tracking status in Manage Roster.
+7. Team Manager goes to **Explore Projects/Open Events**, opens a target
+   event, selects **Apply as Team**, picks one of their My Teams.
+8. ATOM validates the team's sport, gender category, age eligibility,
+   roster size, and player eligibility against **that Project's**
+   configuration — **exact match required on roster size** (§9.8.3), hard
+   block otherwise.
+9. Team Manager fills the Industry's Team Application Form (Form
+   Builder), uploads supporting documents.
+10. ATOM creates a **project-specific snapshot** of the team's full
+    confirmed roster for this application (§9.8.3 — full roster only, no
+    per-event subset selection).
+11. Team Manager accepts declaration/terms, clicks Apply/Submit.
+12. ATOM creates one **Team Application** against the Project — this
+    *is* the Self-Register-equivalent action (§9.3), landing the
+    application in the flat pool with status **"Submitted — pending
+    Selection"** (§9.7 item 3). **Not a separate verification/approval
+    step** — Abhijeet: "the manager is applying for the event in sport.
+    The industry will later can decide which team to play" — i.e. this is
+    just entry into the pool; Selection (§9.4) is still the one place a
+    team is actually picked to play.
+13. Team Manager tracks status under **My Applications**.
+
+### 9.8.2 Team Manager/Captain is not a Role or User Type
+
+**Confirmed:** no new RBAC Role, no new User Type. The team's creator is
+just whoever created it — a functional designation scoped to that Team
+entity, not a global or per-Project title. The creator **may add
+themselves to their own roster as a playing member** — creating a team and
+playing on it aren't mutually exclusive. This avoids any conflict with the
+locked "one Role per Individual per Project" rule (Gap 6,
+`atom-flow-builder-registration-nomination.md` §2.9) since no Role is
+involved at all.
+
+### 9.8.3 Roster sizing — exact match required, no per-event subset
+
+**Confirmed:** a team's confirmed roster (built via Manage Roster,
+independent of any Project) must **exactly equal** the target event's
+required total — Playing count (Master-Admin-fixed on the Discipline) +
+Reserve count (Industry-set, see §9.8.4) — before Apply as Team is even
+allowed. There is **no picking a subset** of a larger roster per
+application; whatever My Teams holds as the confirmed roster is what gets
+snapshotted whole. Consequence: a Team Manager building a roster for
+multiple events with different Reserve counts needs **separate My Teams
+entities** per target size, or must resize the one team's roster between
+applications — not designed further here, flagged if it resurfaces.
+
+### 9.8.4 Quota Setup, revised shape — three fields, no role breakdown
+
+Dropping Path B also drops the need for an Industry-authored Sub-Type
+playing breakdown (the §8/§9.5 "5 Batsman/4 Bowler/2 All-Rounder" pattern)
+— role composition inside a self-assembled roster is the Team Manager's
+own business, not tracked or enforced by ATOM. Quota Setup's Open Quota
+for a Team Discipline becomes, per Discipline (no User Type/Sub-Type axis
+needed, since there's no breakdown to key it to):
+
+1. **Max Teams that can apply** — team-denominated cap on Apply-as-Team
+   submissions, replacing the old per-Sub-Type `Max Entries` (§9.3) for
+   this case specifically. Hard-blocks further applications once hit —
+   same oversubscribe-then-select intent as every other Open entry, just
+   counted in teams instead of individuals.
+2. **Max Playing Team** — the Selection target (unchanged name/concept
+   from §8/§9.5): how many of the applied teams Industry/permitted
+   Institution ultimately picks to play, via Selection (§9.4, unchanged
+   mechanic — Main/Reserve now operate at team granularity, i.e. which
+   *teams* are Main vs. Reserve, not which individuals).
+3. **Max/Min Reserve per team** — unchanged in concept, Industry-set; this
+   is the number that, added to Master Admin's fixed Playing count, forms
+   the exact-match target checked in §9.8.3.
+
+**Open Deadline, pending states, Reserve-promotion-with-reopen, and
+notifications (§9.7 items 1/3/5/6) are unaffected** — they still apply,
+now scoped to team-applications instead of individual entries.
+
+### 9.8.5 Still open, not designed here
+
+- Exact UX for a Team Manager managing roster size across multiple target
+  events with different Reserve requirements (§9.8.3's flagged gap).
+- Whether/how a withdrawn or disbanded My Teams entity affects an
+  already-submitted, still-pending Team Application (new instance of the
+  general withdrawal-brittleness class, Item 4).
+- Where "My Teams" itself (creation, roster invite/accept) is documented
+  architecturally — it's an Individual-account-level, cross-Project
+  feature, not a Flow Builder canvas; this doc only covers the
+  Flow-Builder-relevant slice (the cap, Selection, and quota fields it
+  feeds into).
+- Free-agent (Path B) entry for Team Disciplines under Open — dropped,
+  not designed, revisit if Abhijeet reopens it.
 
 ## Sources consulted
 

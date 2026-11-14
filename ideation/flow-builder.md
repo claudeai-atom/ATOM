@@ -32,7 +32,10 @@ It has **two tabs**, opened from the Project's admin area:
 ## 2. Tab 1: Hierarchy
 
 **Purpose:** build the Project's participation structure — which
-Institutions and Individuals are involved, and how they're organized.
+Functional Areas exist, and which Institutions and Individuals are
+attached to the Project and how they're organized. Canonical spec:
+`atom-context.md` §7.9.0; this section is the same content at UI-spec
+fidelity.
 
 ### Layout
 A single **visual canvas** (node-based, drag-and-drop), with a **Node
@@ -44,6 +47,28 @@ Three node types available to drag onto the canvas:
 - **Institution**
 - **Individual**
 
+### Legal parent/child edges
+
+**Project, Institution, and Individual can each parent FA, Institution, or
+Individual as direct children. The only restriction: FA cannot parent
+FA.** This lets an Institution or Individual be positioned as a **"Project
+Owner"** — overseeing one or more FAs by literally parenting them (e.g.
+Project → an Individual → several FA nodes, each FA continuing normally
+with its own Institution/Individual descendants below it). Real-world
+motivation: the Industry wants to add a person or org that manages the
+overall Project, or a named subset of FAs, rather than belonging under one
+single FA.
+
+**Individual is not always a leaf** — it stays a leaf only when nothing is
+added under it, same as any other node type; it gets the identical
+parenting capability (and its own "Open sub-canvas" button once it has
+children) as Institution.
+
+**Permissions/RBAC for an entity acting as a Project Owner are explicitly
+not yet defined** — do not assume Configure/Publish access, read-only, or
+anything else until this is designed as its own thread. Flagged, same
+treatment as the long-deferred "Institution-level roles" item from D10/D11.
+
 ### Node types on the canvas
 
 **FA node**
@@ -52,40 +77,125 @@ Three node types available to drag onto the canvas:
   Assigned Industry Users / Assigned Individuals / Project Managers).
 - Shows a count of linked Institutions/Individuals (e.g. "12 institutions
   linked").
-- **Can parent both Institution and Individual nodes.** (FA is always the
-  parent in that relationship — an Institution/Individual node can never
-  parent an FA node.)
+- Can parent Institution or Individual nodes. Cannot parent another FA.
+- **FA always has an outgoing connection handle, no matter how deep it's
+  nested** — FA is **boundary-transparent** (never creates its own
+  sub-canvas), so it needs a handle wherever it sits to parent its own
+  Institution/Individual children inline. See "Connection handles, per
+  canvas level" below.
 
 **Institution node**
-- Fields: ID, "Assign Existing Institution" or "Invite Institution" action,
-  Status badge (e.g. "Onboarded", "Invited", "Pending").
+- Fields: ID, a **Command** action (§7.7.5 of `atom-context.md` — no
+  Invite action on this canvas), a read-only **type tag** (e.g. Academy /
+  College / Club / School — a fixed list the Institution picks when it
+  creates its own profile; Flow Builder only displays it, doesn't author
+  the list), a **count badge** (e.g. "6 linked") showing how many of its
+  own children exist, and status.
+- **Status:** no generic label badge. A Commanded node that's fully Active
+  shows **no status badge at all**. The **only** status ever shown is a
+  **"Details Pending"** badge (§7.7.5's Active — Details Pending),
+  displayed only while the Project's Dynamic Form for that node is
+  incomplete, clearing automatically once it's filled.
 - **"Open sub-canvas"** button → opens a nested canvas scoped to that
-  Institution, breadcrumbed (e.g. "Hierarchy > ABC Hotels Group"), where its
-  own child Institutions/Individuals are added.
-- **Sub-canvas nesting is capped at exactly 1 level.** A child inside a
-  sub-canvas cannot itself open a further sub-canvas. Anything deeper (a
-  3rd+ tier of institutional lineage) is represented as a **flat list of
-  Institutions tagged with a `tier` attribute** (e.g. National / State /
-  District), not further nesting.
+  Institution, breadcrumbed with real node names (e.g. "Hierarchy > ABC
+  Hotels Group"), where its own child FA/Institution/Individual nodes are
+  added.
+- **Sub-canvas nesting is uncapped, but strictly level-isolated.** An
+  Institution inside a sub-canvas may itself open a further sub-canvas of
+  its own children, recursively, with no fixed depth limit (e.g. Hierarchy
+  > National Federation > State Body > District Club > Team). The
+  invariant: **a new sub-canvas boundary is created only by Institution or
+  Individual nodes.** Within one such boundary you see the local root's
+  direct children, **plus**, for any of those children that's an FA, that
+  FA's own direct children too (FA is boundary-transparent) — but if a
+  child is itself an Institution or Individual, going further requires
+  opening *its* sub-canvas, which is where the next boundary starts. A
+  node's own children are visible only inside that node's own sub-canvas
+  (or inline through a transparent FA) — never on the canvas you opened it
+  from. See the worked example under "Connection handles, per canvas
+  level" below.
 
 **Individual node**
-- Represents a single participant.
-- **Role** (Project permission mapping) is assigned in the **invite modal**,
-  not shown on the node face.
+- Represents a single participant. Not always a leaf — see "Legal
+  parent/child edges" above.
+- **Role** (Project permission mapping) is assigned in the **Command
+  modal**, not shown on the node face.
 - **User Type** (see Registration Configuration, §4.2) is also assigned at
-  invite/apply time, not authored here.
+  Command time, not authored here.
+- **Status:** same rule as the Institution node above — no badge when
+  Active, a single labeled "Details Pending" badge when the Dynamic Form
+  obligation is outstanding.
 
-### Invite modal (opens from an Institution or Individual node)
-- For an **Individual**: select **User Type** (+ Sub-Type if applicable) and
-  **Role** — two distinct axes shown as separate fields.
+### Connection handles, per canvas level
+
+**The current canvas's local root (Project, or whichever
+Institution/Individual the canvas is scoped to) has an outgoing
+connection handle. Every FA node on the canvas always has one too,
+permanently — FA is boundary-transparent, so it must always be able to
+parent its own children inline no matter how deep it sits. Every other
+node has none** — a non-root Institution/Individual only gains a handle
+once you open *its* sub-canvas and it becomes the local root there. A
+dropped node can only attach to the current root or to a visible FA;
+dropping it near a sibling Institution/Individual does nothing — no
+connection forms, no orphan node.
+
+- **Main canvas:** Project is root. A newly dropped FA, Institution, or
+  Individual snaps onto Project's handle; any FA already on the canvas
+  also has its own permanent handle, so its direct children render inline
+  alongside it.
+- **Project Owner example:** Project → Individual "Jane Smith" (Commanded
+  directly under Project, no FA involved yet). Jane Smith has no handle of
+  her own on the main canvas — opening her "Open sub-canvas" makes her the
+  local root there, with the only Institution/Individual-type handle in
+  that view. Dropping FA nodes "Broadcasting & Media" and "Competition
+  Management" into her sub-canvas gives each its own permanent handle
+  immediately; their own Institution/Individual children render inline in
+  that same sub-canvas, right below each FA, with no further click needed.
+- **A Level-1 sub-canvas** (opened from an Institution on the main canvas,
+  e.g. "Rising Star Sport Academy"): that Institution is the local root,
+  shown as a locked header card (same treatment the Project node gets on
+  the main canvas). A child Institution dropped here (e.g. "Greenwood
+  International School") has no outgoing handle in this view — you cannot
+  chain a further Institution directly under it here. A child **FA**
+  dropped here, by contrast, gets its permanent handle immediately and its
+  own children render inline in this same view.
+- **A Level-2 sub-canvas** (opened from "Greenwood International School,"
+  via its own "Open sub-canvas" button inside Level 1): breadcrumb reads
+  "Hierarchy > Rising Star Sport Academy > Greenwood International
+  School." Greenwood International School is now this view's local root;
+  its children are added here and are invisible on Level 1 and the main
+  canvas alike.
+- Pattern recurses indefinitely — a Level-3, Level-4, etc. sub-canvas
+  works identically, always scoped to exactly one local root, with any FA
+  along the way staying transparent.
+- **The "Connection Rule" helper footer text is generated per canvas, not
+  static, and names all three droppable types.** Main canvas: "Drop FA,
+  Institution, or Individual onto the Project to parent it." A sub-canvas:
+  "Drop FA, Institution, or Individual onto **{local root's name}** to
+  parent it" (e.g. "...onto Rising Star Sport Academy..." on Level 1).
+
+### Command modal (opens from an Institution or Individual node)
+
+Hierarchy Builder's canvas has **no Invite action** — only **Command**.
+Apply and Invite are handled entirely outside Flow Builder, via **User
+Management's own conventional table + button UI** (tracked on the
+Requests & Invitations page, §7.7/§15 of `atom-context.md`); Hierarchy
+Builder only places entities that are already part of that flow.
+- For an **Individual**: select **User Type** (+ Sub-Type if applicable)
+  and **Role** — two distinct axes shown as separate fields.
 - For an **Institution**: select a **Functional Area** to grant, and/or
   whether it also receives a **Quota Grant** (configured later, in Quota
   Setup) — an Institution can hold an FA grant only, a quota grant only,
   both, or neither.
-- The canvas must also represent **apply-path** joiners (Individuals/
-  Institutions who applied rather than were invited), not just invitees, and
-  must support **Command** — a non-rejectable registration mode — as a
-  distinct action alongside Invite.
+- **Target restriction (§7.7.5):** Command may only target an Individual
+  or Institution **already registered/present on ATOM**. A genuinely new
+  person/org is not addable from this canvas — it must first be onboarded
+  to ATOM via User Management's Invite flow (which does support "New" via
+  email), after which it can be Commanded into this Project's Hierarchy.
+- The canvas must still represent **apply-path** joiners (Individuals/
+  Institutions who joined via Apply rather than Command) alongside
+  Command-placed ones — both are legitimate ways a node ends up on the
+  canvas, just no in-canvas Invite affordance.
 
 ---
 

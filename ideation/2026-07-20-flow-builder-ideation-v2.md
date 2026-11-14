@@ -481,6 +481,13 @@ undefined and need a call:
   being nested inside another Institution's sub-canvas). One sub-canvas
   level is for immediate children only; anything deeper is flattened with
   a tier tag, not further nesting.
+  **SUPERSEDED 2026-10-26** — see
+  `atom-flow-builder-source-of-truth.md` §2 and
+  `2026-10-23-flow-builder-hierarchy-builder-design-review.md`: nesting is
+  now uncapped but strictly level-isolated (each canvas renders only its
+  local root's direct children; a node's own children live solely in its
+  own sub-canvas, never flattened). The `tier`-tag flattening approach
+  here is dropped in favor of true recursive depth.
 - **Legal node parent/child edges — DECIDED:** an **FA node can parent
   both Institution and Individual nodes** (FA → Institution assignment,
   FA → Individual assignment). Institution → Institution nesting is

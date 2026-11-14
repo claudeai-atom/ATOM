@@ -992,3 +992,345 @@ committed to `atom-context.md`/`backlog.md`.
 **Notes:** Core capability is feasible now (Phase 1.5 candidate); the
 AMS/TMS consumption refactor and Flow-Builder-Team/Nomination
 materialisation are Phase 2, gated on AMS integration (§8.4).
+
+---
+
+### [2026-10-23] Flow Builder — Hierarchy Builder: sub-canvas, quota visibility, and join method clarified
+
+**Problem it solves:** Three open questions about the Hierarchy Builder
+canvas (first properly documented in `flow-builder.md`/D9–D10, but never
+revisited since): (1) whether the main canvas and an Institution's
+sub-canvas are two separate places to author the same children; (2)
+whether Quota Setup's contingent-to-Individual registration data should
+also surface inside Hierarchy Builder; (3) whether hierarchy can be built
+under a not-yet-joined parent, and what happens if that parent never
+joins.
+
+**Proposal:** (1) **Sub-canvas must be a single underlying graph, not two
+authoring surfaces** — the main canvas shows an Institution's own node;
+only its sub-canvas adds *that Institution's* children (per the existing
+1-level cap, D10). If "add in main canvas" meant something beyond
+placing the Institution node itself, flagged as a drift risk, not
+adopted. (2) **Quota/Registration data should not surface inside
+Hierarchy Builder** — Hierarchy answers "who structurally belongs and
+under what governance" (§3.1/§7.4 of `atom-context.md`); Quota/
+Registration answers "how many can register and who filled the slots"
+(already a separate axis per D1, D4). The existing Registration Status
+Dashboard already shows Institution-per-Individual, so the visibility
+need is already met elsewhere. (3) **Resolved by removing Invite from
+Hierarchy Builder entirely, not by designing orphan-handling:** the
+canvas uses **Command only** (§7.7.5 of `atom-context.md`) to place
+Institutions/Individuals; Apply/Invite/Join-Request now live purely in
+User Management's conventional table + button UI (§7.7/§15). Since
+Command has no accept/reject step, there's no pending/"Invited" limbo
+inside this canvas and therefore no orphaned-subtree scenario to solve.
+Command's existing target restriction (already-registered-on-ATOM only,
+§7.7.5) means a brand-new person/org must be onboarded via User
+Management's Invite flow first, then Commanded into the Project's
+Hierarchy.
+
+**Related context sections:** §7.7, §7.7.5, §3.1, §7.4 of
+`atom-context.md`; D9/D10 of `2026-07-20-flow-builder-ideation-v2.md`.
+
+**Status:** (3) Accepted — `flow-builder.md` and
+`atom-flow-builder-source-of-truth.md` §2 updated to drop the Invite
+action/modal and "Invited" status from the Hierarchy canvas. (1) and (2)
+are the agent's recommendation, not yet explicitly confirmed by
+Abhijeet.
+
+**Notes:** Nothing committed to `atom-context.md`/`backlog.md` — these
+are Hierarchy Builder spec clarifications, not new canonical behavior
+(§7.7/§7.7.5 themselves are unchanged, already-committed canon).
+
+---
+
+### [2026-10-23] Flow Builder — Hierarchy Builder design review (Base44/prototype mockups)
+
+**Problem it solves:** Abhijeet shared three built-design sheets of the
+Hierarchy Builder tab for a gap/validation review against the decisions
+above and the older D9/D10 rules.
+
+**Proposal:** See
+`2026-10-23-flow-builder-hierarchy-builder-design-review.md`. Seven
+findings, most severe first: (1) **mockup is built entirely on Invite, not
+Command** — "Invite Institution/Individual" modals, "Send Invite," an
+"Invited" status badge, and an Existing/New toggle that must be removed
+(Command can't target unregistered entities, §7.7.5) — contradicts the
+Command-only decision confirmed earlier this session, fix not a new
+decision; (2) **main canvas renders the full multi-generation tree inline
+while Sub Canvas shows the identical data** — genuinely redundant as
+built, two directions proposed (collapse main canvas to FA + direct
+children only, or drop Sub Canvas), **not yet decided**; (3) the 1-level
+sub-canvas cap (D10) isn't enforced even inside a sub-canvas itself; (4)
+the on-canvas "Connection Rule" help text (Institution/Individual can only
+parent onto FA) contradicts the canvas's own rendered behavior (Institution
+→ Institution → Individual chains freely) — likely because every node
+exposes connection handles, not just the root; (5) status is shown via a
+labeled badge in one variant but bare, unlabeled color dots in others; (6)
+the "Active — Details Pending" Command state (§7.7.5) isn't represented in
+any card-status variant; (7) Institution sub-type tags (Academy/College/
+Club/School) aren't specified anywhere yet — open question, not a blocker.
+
+**Related context sections:** §7.7.5 of `atom-context.md`; D9/D10 of
+`2026-07-20-flow-builder-ideation-v2.md`; the entry directly above (Command-
+only decision, item 1's target state).
+
+**Status:** Findings 1, 3, 4 are fixes against already-locked rules (no new
+decision needed, just confirmation). Findings 2, 5, 6, 7 are open and
+await Abhijeet's input before `flow-builder.md`/
+`atom-flow-builder-source-of-truth.md` are updated further.
+
+**Notes:** Nothing committed to `atom-context.md`/`backlog.md` — design-
+review findings against mockups, not canonical decisions.
+
+---
+
+### [2026-10-26] Flow Builder — Hierarchy Builder design review resolved (findings 2–7)
+
+**Problem it solves:** Abhijeet responded point-by-point to the seven
+2026-10-23 design-review findings.
+
+**Proposal:** See the updated status blocks in
+`2026-10-23-flow-builder-hierarchy-builder-design-review.md` for full
+detail; summary: **(2) RESOLVED** — main canvas collapses to FA + direct
+children only, Sub Canvas is the only way to go deeper. **(3) RESOLVED,
+revises D10** — sub-canvas nesting is **uncapped**, not capped at 1 level;
+an Institution inside a sub-canvas may open a further sub-canvas of its
+own children, recursively, with no fixed depth limit. The surviving
+constraint: an Institution's own hierarchy is visible only inside its own
+sub-canvas, never on the canvas it was opened from or any ancestor canvas.
+Agent proposed and Abhijeet implicitly accepted (by asking for the
+elaboration in #4 against this model) three refinements: a full clickable
+breadcrumb trail (real node names, not just "Back to Root Node"), the
+same root-only-connection-handle mechanism recursing at every depth to
+actually enforce isolation, and per-canvas dynamic "Connection Rule" help
+text naming the real local root. **(4) RESOLVED** — elaborated with worked
+examples (main canvas, Level-1 sub-canvas, Level-2 sub-canvas, per-level
+help text) in `flow-builder.md`. **(5) RESOLVED** — no generic status
+labels; Command adds the entity directly, nothing to label. **(6)
+RESOLVED** — but the Active/Details-Pending distinction does need
+showing; combined with (5), net design is **no badge when Active, one
+labeled "Details Pending" badge otherwise**. **(7) RESOLVED** — Institution
+type is a fixed list the Institution itself picks when creating its own
+profile; Flow Builder displays it read-only, doesn't author it. **(1)**
+Abhijeet's response was left blank — treated as "proceed with the fix as
+described" pending explicit confirmation next time it resurfaces.
+
+**Proposal docs updated:** `flow-builder.md` (main canvas scope, Institution/
+Individual node status, uncapped sub-canvas nesting, new "Connection
+handles, per canvas level" section with worked examples);
+`atom-flow-builder-source-of-truth.md` §2 (same, condensed); D10 in
+`2026-07-20-flow-builder-ideation-v2.md` marked superseded, pointing here.
+
+**Related context sections:** D10 of
+`2026-07-20-flow-builder-ideation-v2.md` (superseded); §7.7.5 of
+`atom-context.md` (Details Pending state, unchanged).
+
+**Status:** All seven findings now resolved. **(1) CONFIRMED 2026-10-27** —
+Abhijeet clarified the shared screenshots are an older UI; all "Invite"
+surfaces in Hierarchy Builder change to "Command" wholesale, fix proceeds
+exactly as proposed (rename modal/button/success copy, remove "New
+Institution"/"New User," drop the "Invited" badge).
+
+**Notes:** Nothing committed to `atom-context.md`/`backlog.md` yet — same
+gating as the rest of this thread.
+
+---
+
+### [2026-10-27] Flow Builder — Hierarchy Builder: Institution/Individual can parent FA ("Project Owner")
+
+**Problem it solves:** Abhijeet wants a way for the Industry to add an
+Institution or Individual that oversees the *overall* Project or a named
+subset of Functional Areas at once — a "Project Owner" — rather than every
+Institution/Individual necessarily belonging under exactly one FA.
+
+**Proposal:** Initially framed as a multi-FA access **grant** (to avoid
+breaking the single-parent tree the rest of Hierarchy Builder relies on),
+but Abhijeet's actual model is simpler and still tree-shaped: Project can
+connect directly to an FA **or** an Institution/Individual; FA nodes can
+then be added *under* that Institution/Individual, each continuing
+normally with its own descendants. Since one entity can have several FA
+children (not several parents), this never breaks the tree — no grant
+abstraction needed.
+
+**Resulting rule (full detail in `flow-builder.md` "Legal parent/child
+edges" and `atom-flow-builder-source-of-truth.md` §2):**
+- **Project, Institution, and Individual can each parent FA, Institution,
+  or Individual.** The only restriction left: **FA cannot parent FA.**
+  Supersedes the original "FA always parent, never child" rule.
+- **Individual is no longer always a leaf** (confirmed explicitly —
+  Individual gets the identical parenting capability as Institution, not
+  a narrower FA-only version).
+- **FA is boundary-transparent** (confirmed explicitly): nesting an FA
+  under an Institution/Individual owner does **not** give the FA its own
+  sub-canvas — its direct children keep rendering inline alongside it,
+  wherever it sits, exactly like today's main-canvas behavior. Only
+  Institution/Individual nodes ever create a new sub-canvas boundary. This
+  changes the connection-handle rule from "only the root has a handle" to
+  "the root has a handle, and every FA node always has one, permanently."
+- **Permissions/RBAC for an entity in this position are explicitly NOT
+  defined yet** — Abhijeet: "the role not defined yet... I have just taken
+  an example to explain a situation." Not to be assumed or invented;
+  treated the same as the long-deferred Institution-level-roles item
+  (D10/D11 of `2026-07-20-flow-builder-ideation-v2.md`).
+
+**Related context sections:** D9/D10 of
+`2026-07-20-flow-builder-ideation-v2.md` (original FA-parent-only rule,
+now superseded); the 2026-10-26 entries above (main canvas scope,
+uncapped sub-canvas nesting, connection handles — all revised here for FA
+transparency and the broader parenting rule).
+
+**Status:** Structural/canvas rule confirmed. Permissions for the
+Project-Owner position are an open thread, not yet started.
+
+**Notes:** Nothing committed to `atom-context.md`/`backlog.md` yet — same
+gating as the rest of this thread. Worth flagging next time Flow Builder's
+RBAC (§4/§5 of the source-of-truth doc) is revisited — this is the first
+concrete, real use case forcing the deferred "Institution-level roles,
+what can a delegated entity actually do" question to get resolved.
+
+---
+
+### [2026-10-28] Flow Builder — Hierarchy Setup committed to atom-context.md; flow-builder.md cleaned up
+
+**Problem it solves:** Abhijeet asked to commit this entire Hierarchy
+Builder thread (2026-10-23 through 2026-10-27 — sub-canvas model, Command-
+only join method, status, FA/Institution/Individual parenting rules) into
+both the canonical doc and the ideation spec, closing out the
+"nothing committed yet, gated on a separate go-ahead" note that had been
+on every entry in this thread.
+
+**Proposal:** Added **new §7.9.0 "Hierarchy Setup"** to
+`context/atom-context.md` (previously just a one-line pointer inside
+§7.9's intro, no real content) — covers purpose/scope, the distinction
+from the Primary Hierarchy (§3.1) and Functional Areas (§7.4), node types
+and fields, the full legal parent/child edge rule (Project/Institution/
+Individual can each parent FA/Institution/Individual; FA can't parent FA),
+uncapped-but-isolated sub-canvas nesting with FA boundary-transparency,
+the connection-handle enforcement mechanism, Command-only join method
+(§7.7.5) with its target restriction, status (no badge when Active, single
+"Details Pending" badge), and v1's Industry-authored-only authoring scope.
+Also rewrote `flow-builder.md`'s "## 2. Tab 1: Hierarchy" section into one
+clean, current-state spec — removed the accumulated "updated 2026-10-26" /
+"revised 2026-10-27" patch-on-patch language from the last several
+sessions, same content, readable as a single current spec instead of a
+revision trail.
+
+**Related context sections:** New `atom-context.md` §7.9.0; cross-
+references §3.1, §7.4, §7.7 (.1, .5), §7.9.1, §7.9.5–§7.9.6. Supersedes
+D9/D10 of `2026-07-20-flow-builder-ideation-v2.md` (already marked
+superseded in-place, unchanged by this pass).
+
+**Status:** Committed. Hierarchy Setup is now canon, not just ideation —
+future Hierarchy Builder changes should be proposed as amendments to
+§7.9.0 directly, following the same ideation → confirm → commit pattern
+as the rest of Flow Builder.
+
+**Notes:** Registration & Quota Setup (§7.9.1–§7.9.9 and this entire
+ideation thread's open items — Item 4 withdrawal brittleness, the Quota
+Setup Sub-Type nested-ceiling item, etc.) remains **not** committed —
+
+---
+
+### [2026-11-12] Flow Builder — Registration & Quota Setup: 7 open gaps
+
+**Problem it solves:** Abhijeet audited the Registration & Quota Setup
+tab and raised 7 gaps in one pass: handling Open events end-to-end,
+Joining Forms for user types with no Sport mapping, reusing one
+Joining Form across multiple User Types/Sub-Types instead of rebuilding
+it each time, setting quotas across multiple Sports/Disciplines × User
+Types at once instead of one by one, adding an optional Team Manager
+alongside each Team, whether the same athlete playing multiple sports is
+already handled, and whether an unconfigured Registration & Quota Setup
+tab should really block *all* project registration (including
+non-participant staff).
+
+**Proposal:** See `2026-11-12-flow-builder-registration-quota-setup-
+gaps.md`. For gaps 1 and 2 (Open events; non-sport user-type forms),
+points at the existing `2026-11-05-open-events-and-non-sport-usertype-
+forms-research.md` rather than re-researching. For gaps 3–7, documents
+the gap against current canon, checks what's already locked vs. genuinely
+new, and lists open questions — no decisions made. Notably: gap 6 (same
+athlete, multiple sports) is **already mostly handled** by existing
+§2.6 canon in `atom-flow-builder-registration-nomination.md` (same User
+Type reused across sports via "Search Existing User"; different User
+Types per Project is the one explicit v2-deferred limitation). Gap 5
+(Team Manager) is confirmed fully new — no prior mention anywhere in
+canon or ideation.
+
+**Related context sections:** §7.9 (Flow Builder node structure), §7.9.2
+(Registration Setup tree), §7.9.5/§7.9.7 (Quota Setup Level 1/Open Quota),
+§7.6/§7.7.1 (project-level join flow, non-sport); cross-references
+`atom-flow-builder-quota-setup.md` §8/§9, `atom-flow-builder-sports-
+registration-setup.md` §15/§33/§34/§35, `atom-flow-builder-registration-
+nomination.md` §2.6.
+
+**Status:** In progress, worked one at a time per Abhijeet's request.
+**Gap 2 RESOLVED** 2026-11-12 — Registration Setup splits into Option 1
+(Sports-Based) / Option 2 (Non-sport), both coexisting in one Project;
+Option 2 is **quota-exempt for v1**, with an optional future
+Project-granularity Max/Min flagged, not designed, for later. Full
+detail in `atom-flow-builder-sports-registration-setup.md` §37.
+**Gap 7 RESOLVED** same day — Industry gets a manual, per-Sport "Open
+Registration" toggle (available once that sport's own Quota Setup
+Level 2 Publishes; Min-enforcement unchanged) plus a separate toggle for
+Option 2, superseding the old whole-node rollup gate; Option 2 has no
+Nomination step; Institution-mediation for Option 2 is a per-User-Type
+flag, not global. Full detail in `atom-flow-builder-registration-
+nomination.md` §6. **Gap 6 RESOLVED** same day, bigger than expected —
+Abhijeet's cases need genuinely different User Types per person per
+Project, not just the same-User-Type case already handled, so this pulls
+forward an existing v2-deferred backlog item ("Mixed User Types on one
+person in one Project," `context/backlog.md`, filed 2026-09-17). Core
+model: one Role per Project (unchanged), but multiple User Type grants,
+each optionally Sport-bound — generalizes Gap 2's Option 1/Option 2
+split from one grant to a set of grants; also closes the related
+sport-affinity gap as a side effect. Full detail in
+`atom-flow-builder-registration-nomination.md` §2.9. **Deliberately
+deprioritized for implementation** — the only gap reaching past Flow
+Builder into ATOM's core Individual grant model; Abhijeet asked to clear
+the rest first. **Gap 1 RESOLVED** same day — all 7 lifecycle items
+closed (optional deadline alongside Max Entries; lottery added as a
+co-equal Selection method; explicit closed/full + pending-Selection
+states; pre-Selection-only reopen/extend; Reserve stays manual-promotion
+but withdrawal reopens the slot for drag; outcome notifications designed
+now via the existing Notifications capability; Team-under-Open gets both
+a captain-led and a free-agent path, confirmed via fresh market
+research). Full detail in `atom-flow-builder-quota-setup.md` §9.7.
+Remaining order: Gap 5 (net-new) → Gaps 3+4 (lowest-risk authoring
+conveniences) → Gap 6 (model settled, implement last).
+
+**Notes:** Nothing committed to `atom-context.md`/`backlog.md`.
+
+---
+
+### [2026-11-12] Flow Builder — Open Event: full node-by-node flow (consolidated reference)
+
+**Problem it solves:** After resolving Gap 1 and Gap 7, Abhijeet asked
+twice for the complete Open-event flow across all four Registration &
+Quota Setup nodes — the decisions were scattered across three different
+ideation docs (§33/§36/§37, §9/§9.7, §2.8/§6/§2.9), with no single place
+to read the whole thing end to end.
+
+**Proposal:** See `2026-11-12-flow-builder-open-event-full-flow.md`. Not
+a new decision — a synthesis, node by node (Sports Setup → Registration
+Setup → Quota Setup → Registration & Nomination → Dashboard), of
+everything already resolved, plus a source-map table for re-syncing if
+any underlying section changes. Surfaced and resolved one gap while
+assembling it: the per-Sport "Open Registration" toggle (Gap 7) was
+defined with a Closed-mode precondition ("that Sport's Level 2
+Publishes") that doesn't apply to Open Disciplines, which have no Level
+2 — resolved as "Open Quota (Level 1) Publishing" being the Open-shaped
+equivalent precondition, recorded in both `atom-flow-builder-quota-
+setup.md` §9.7 and `atom-flow-builder-registration-nomination.md` §6.2.
+
+**Related context sections:** Synthesizes, doesn't change, §33/§36/§37 of
+`atom-flow-builder-sports-registration-setup.md`, §9/§9.7 of
+`atom-flow-builder-quota-setup.md`, §2.8/§6/§2.9 of `atom-flow-builder-
+registration-nomination.md`.
+
+**Status:** Reference doc, current as of 2026-11-12. Re-sync if any
+source section changes — don't treat as independently authoritative.
+
+**Notes:** Nothing committed to `atom-context.md`/`backlog.md`.
+this pass was scoped to Hierarchy Setup only.

@@ -127,7 +127,9 @@ different User Types** within one Project (e.g. Batsman for Cricket *and*
 Player for Football) — this would require relaxing ATOM's one-User-Type-
 per-Individual-per-Project rule, which is out of bounds for this node to
 decide unilaterally. Deferred to v2 as a known, explicit limitation, not
-an oversight.
+an oversight. — **SUPERSEDED 2026-11-12, see §2.9**: Abhijeet pulled this
+forward from the v2 backlog (`context/backlog.md`, "Mixed User Types on
+one person in one Project," filed 2026-09-17) for active design.
 
 **Team roster size at registration — superseded 2026-09-10, see §2.7.**
 There is no more Min/Max Team Members range; each team fills to an exact
@@ -235,6 +237,101 @@ person-vs-category match, not of entry method (§10.4).
   Industry or Institution who has permission" framing — lottery-based
   selection is a documented market alternative for oversubscribed events,
   not adopted, flagged as a possible future option only.
+
+### 2.9 Mixed User Types on one person in one Project — pulled forward from v2, core model RESOLVED (2026-11-12)
+
+**Trigger.** Gap 6 of `2026-11-12-flow-builder-registration-quota-setup-
+gaps.md`. §2.6's "exactly one User Type per Individual per Project" rule
+and its matching backlog item (`context/backlog.md`, "Mixed User Types on
+one person in one Project," filed 2026-09-17, status **Deferred to v2**,
+flagged "touches a core ATOM identity rule") are both reopened for active
+design now, not left deferred — Abhijeet confirmed real cases need both
+the same-User-Type case (already handled, §2.6) **and** genuinely
+different User Types for the same person in one Project.
+
+**Keystone decision — Role stays singular, only User Type becomes
+plural.** `atom-context.md`'s glossary already separates two axes for an
+Individual joining a Project: **User Type** ("a per-Project functional
+classification... purely classificatory") and **Role** ("the
+permission-mapping axis"). **Confirmed via AskUserQuestion:** holding
+multiple User Types does **not** multiply Role — an Individual keeps
+**exactly one Role per Project**, unchanged, regardless of how many User
+Types they hold. This keeps the blast radius on RBAC/the Command-time
+grant model small: only the classification axis becomes a set, the
+permission axis doesn't move.
+
+**Data model — a set of grants, each optionally Sport-bound.** **Confirmed
+via AskUserQuestion, with a real nuance surfaced in the answer:** an
+Individual may hold **multiple User Type grants** for one Project. Each
+grant is either:
+- **Sport-bound** — tied to a specific Sport (e.g. "Batsman" → Cricket,
+  "Player" → Football). This is the Option 1 / Sports-Based Registration
+  shape from §37 of `atom-flow-builder-sports-registration-setup.md`.
+- **Not Sport-bound** — no Sport required at all (e.g. "Volunteer,"
+  "Media"). This is exactly Option 2 / Non-sport Registration from the
+  same §37.
+
+**This is not a new, third concept — it's the existing Option 1/Option 2
+split from Gap 2, generalized from "one grant" to "a set of grants."**
+Abhijeet's answer ("some User Types, Sport may not be required; for
+others, Sport may be required") maps directly onto that split, not onto
+a universal yes/no on Sport-binding. A person can hold any combination:
+multiple Sport-bound grants across different sports, multiple non-Sport-
+bound grants, or a mix of both, simultaneously, under one Role.
+
+**As a side effect, this also closes §2.6's narrower sport-affinity
+gap** (nothing previously stopped a "Batsman" quota entry appearing under
+Football) — once a Sport-bound User Type grant structurally carries its
+Sport, it cannot semantically drift to a different sport.
+
+**Mechanism for granting an additional User Type — extends the existing
+dedup-search action, no new invite flow.** The Individual's *first* User
+Type (+ their one Role) is still granted exactly as today, via the
+Command-time invite (§7.6/§7.7). A **second or further** User Type is
+granted by **extending "Search Existing User"** (the same dedup-search
+action §2.6 already uses for same-User-Type multi-sport reuse): find the
+already-known Individual, and if the leaf being registered against
+requires a User Type they don't yet hold, grant it to them there — still
+under their one existing Role, no second Command-time invite, no second
+account. This reuses machinery that already exists rather than inventing
+a parallel grant path.
+
+**Flagged, not yet designed:**
+- Whether one Individual can hold **two different Sport-bound User Types
+  within the same Sport** (e.g. Batsman *and* Wicket-keeper, both
+  Cricket) — not raised, not assumed either way.
+- **Joining Form redundancy.** Each User Type/Sub-Type leaf has its own
+  independent Joining Form (D18, no inheritance). Granting a second User
+  Type means registering against a second leaf's form — does the person
+  fill it **in full again** (including standard fields like Name/DOB/
+  Contact, already captured under their first User Type), or should
+  already-known common fields pre-fill? Not decided.
+- **Quota consumption.** Each grant that goes on to register consumes its
+  own quota slot independently (Batsman-Cricket and Player-Football are
+  genuinely two different roster slots) — this falls out naturally from
+  treating each grant as its own registration, not a new rule, but worth
+  stating explicitly so no report assumes "one quota slot per person."
+- **Dashboard consequence.** The Registration Status Dashboard (§7.9.9,
+  one row per Individual × Discipline) already supports one Individual
+  appearing in multiple rows — previously that only happened with the
+  *same* User Type across rows; now the User Type/Sub-Type column can
+  legitimately differ row-to-row for the same person. No structural
+  Dashboard change, just a semantic note for anyone reading it.
+- **Backlog status.** `context/backlog.md`'s entry should move from
+  "Deferred to v2" once this thread's usual commit pass happens — not
+  changed here, same gating as the rest of this ideation thread.
+
+**Sequencing — deprioritized for implementation, 2026-11-12.** The core
+model above is settled, but Abhijeet explicitly flagged that it needs
+**a lot of changes in current ATOM** — unlike every other Registration &
+Quota Setup gap, this one reaches past Flow Builder into the Individual
+grant model itself (§7.6/§7.7's Command-time invite, where User Type+
+Role is currently issued as a single pair) and the backlog item it pulls
+forward was filed specifically because it "touches a core ATOM identity
+rule." **Decision: work the rest of the Registration & Quota Setup gaps
+first (Gap 1, Gap 5, Gaps 3+4), and come back to implementing this one
+last** — the design above stands as the agreed shape for when that
+happens, this is a sequencing call, not a reopening of the model.
 
 ---
 
@@ -397,3 +494,99 @@ explicitly, not assumed from that earlier exchange.
 unconfirmed — and, per the usual gating on this whole ideation thread,
 nothing here is committed to `context/atom-context.md` /
 `context/backlog.md` yet; that remains a separate, explicit go-ahead.
+
+## 6. Industry-controlled "Open Registration" toggle, per Sport + Non-sport — RESOLVED 2026-11-12
+
+### 6.1 Trigger
+
+Gap 7 of `2026-11-12-flow-builder-registration-quota-setup-gaps.md`.
+Abhijeet's original framing: Flow Builder/Quota Setup exists for
+*participants in the games*, not the whole population of people who join
+a Project — yet the current rule (`atom-flow-builder-quota-setup.md`
+§3.5/§6: "Registration & Nomination... waits for Level 2's full rollup...
+even if some sports finished long before others") blocks **everyone**,
+monolithically, behind the slowest sport. Sharpened by Gap 2's resolution
+(§37 of `atom-flow-builder-sports-registration-setup.md`): non-sport
+roles now have their own Flow Builder surface (Option 2), so the fix
+isn't "move their forms outside Flow Builder" — it's decoupling when each
+population's registration actually opens.
+
+### 6.2 Resolution — explicit Industry toggle, per Sport, plus a separate one for Non-sport
+
+**Confirmed via AskUserQuestion, all recommended options:** registration
+opening is no longer a single automatic node-wide event. Industry gets an
+explicit, manually-flipped **"Open Registration" toggle**:
+
+- **Per-Sport, for Option 1 (Sports-Based Registration).** Each Sport
+  gets its own toggle. **Precondition (Closed mode):** that Sport's own
+  Quota Setup Level 2 must have already rolled up to Published
+  (`Σ Q ≥ Min` met on every entry in that sport, real Institution Q/R
+  grants exist) — the toggle doesn't exist/isn't enabled before that.
+  **Precondition (Open mode) — resolved 2026-11-12:** Open Disciplines
+  have no Level 2 at all (`atom-flow-builder-quota-setup.md` §9.2), so
+  the equivalent precondition is that Sport's **Open Quota (Level 1 —
+  Max Entries + Selection target) Publishing** instead — same role
+  (quota math is genuinely ready before Industry can even consider
+  opening), just the Open-shaped equivalent since there's no Level 2 to
+  point at. See §9.7, item under "Gap 1 full-flow walkthrough." Once available, opening
+  is still an **explicit Industry action**, not automatic — Industry
+  decides exactly when, even after the sport's quota is ready (e.g., to
+  coordinate announcement timing across sports). **This supersedes the
+  "waits for every sport, not per-sport" half of §3.5/§6** in
+  `atom-flow-builder-quota-setup.md` — Swimming finishing its quota chain
+  early can now actually start registration early, instead of waiting on
+  Athletics. **Does NOT touch the Min-enforcement/no-override rule
+  itself** — Quota Setup Level 2 still can't Publish without Min being
+  genuinely satisfied, no waiver, no force-publish. What changed is only
+  what happens *after* a sport's Level 2 is genuinely Published: the next
+  node's start is now per-sport + Industry-gated, not an automatic
+  whole-node rollup.
+- **Separately, for Option 2 (Non-sport Registration).** Its own toggle,
+  independent of every Sport's toggle — opening Volunteer/Official/Media/
+  Support-Staff registration never waits on Athlete-side quota math.
+  **Precondition, resolved 2026-11-12:** Option 2 is quota-exempt for v1
+  (`atom-flow-builder-sports-registration-setup.md` §37.4), so the toggle
+  only requires Option 2's own Registration Setup forms to be Published —
+  no quota precondition at all. §37.4 also flags a **future** optional
+  Project-granularity Max/Min for Option 2 User Types — if adopted later,
+  this toggle's precondition would need revisiting to require that cap to
+  be set, mirroring the Sport-based case.
+
+### 6.3 No Nomination step for Option 2 — CONFIRMED
+
+**Confirmed via AskUserQuestion:** Option 2 registration ends at form
+submission. There is no Discipline, so no Main/Reserve zone to nominate
+into — Option 2 collapses to "Registration" only, same reasoning as why
+Sport-granularity-only entries (Coach/Official) already skip Nomination
+today, just more fully (no Discipline at all, vs. still having one).
+
+### 6.4 Institution-mediation for Option 2 — per-User-Type, not global
+
+**Confirmed via AskUserQuestion: depends on the role, not one rule.**
+Whether an Option 2 User Type registers through an assigned Institution
+(same Manual/Invite mechanism as §2.4/§2.8) or **directly** (the
+individual registers straight to the Project, no Institution involved) is
+a **per-User-Type flag**, set when Industry defines that User Type at
+Registration Setup (§37, Option 2) — not a single project-wide switch.
+Example: a Support Staff role an Institution fields might stay
+Institution-mediated; a standalone Media contact registers direct.
+**Not yet designed:** the exact mechanism for "direct" registration for
+Option 2 (does it reuse the existing Self-Register concept from §2.8/
+Quota Setup §9, which today is tied to the Open/Closed Mode of
+Registration toggle for Option 1 — or is it a wholly separate, always-
+available-when-flagged-direct path, independent of that toggle?). Flagged
+for the next pass, not blocking the toggle/gating resolution above.
+
+### 6.5 Still open, not yet designed
+
+- Whether the per-Sport toggle, once flipped, opens **both** Registration
+  and Nomination for that sport together, or whether Nomination has its
+  own separate readiness gate within the same sport (e.g., Nomination
+  only unlocks once that sport's Registration pool is itself sufficiently
+  filled). Assumed "both together" for now, not explicitly confirmed.
+- §6.4's direct-vs-Institution-mediated mechanism for Option 2 (above).
+- Gap 2's parked quota-for-Option-2 item (§37.4) still gates Option 2's
+  exact toggle precondition.
+
+**Still nothing committed to `context/atom-context.md`/
+`context/backlog.md`** — same gating as the rest of this thread.

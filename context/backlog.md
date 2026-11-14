@@ -409,13 +409,35 @@ sport-affinity concept.
 **Proposal:** Relax the one-User-Type-per-Individual-per-Project rule and/or add
 sport-affinity to User Types. Out of scope for Flow Builder v1 to decide unilaterally.
 
-**Related context sections:** §7.6, §7.9.8 (Registration & Nomination), §7.7
+**Core model RESOLVED 2026-11-12 (Gap 6, confirmed via AskUserQuestion):** an
+Individual keeps **exactly one Role per Project** (unchanged — Role is the permission
+axis), but may hold **multiple User Type grants**, each either **Sport-bound** (tied to
+one Sport, e.g. Batsman→Cricket) or **not Sport-bound** (e.g. Volunteer/Media). This is
+the §7.9.2 Option 1 / Option 2 split generalized from one grant to a set of grants — not
+a new concept. A second/further User Type is granted by **extending the existing "Search
+Existing User" dedup action**, not a new invite flow. As a side effect this also closes
+the sport-affinity gap (a Sport-bound grant structurally can't drift to the wrong Sport).
+*Flagged, not designed:* two Sport-bound User Types within the same Sport; Joining Form
+redundancy/pre-fill on a second grant; quota consumed per grant; Dashboard shows the same
+person across rows with differing User Type.
 
-**Feasibility:** Later-phase (v2) — touches a core ATOM identity rule.
+**Related context sections:** §7.6, §7.7, §7.9.2 (Option 1/2 split), §7.9.8, §7.9.9
+(Dashboard). Source: `atom-flow-builder-registration-nomination.md` §2.9.
 
-**Status:** Deferred to v2
+**Feasibility:** Later-phase — model settled but **deliberately deprioritized for
+implementation (2026-11-12)**: it is the only Flow Builder gap reaching past Flow Builder
+into ATOM's core Individual grant model (§7.6/§7.7 Command-time User-Type+Role pairing),
+needs substantial core-ATOM changes, and Abhijeet asked to implement it **last**, after
+Gaps 1/5/3/4.
 
-**Notes:** Reflected in §14 Phase 2 roadmap.
+**Status:** Core model resolved; implementation deprioritized to a later phase (NOT
+committed to canon — would prematurely write a core-identity change as settled
+architecture while implementation is explicitly last).
+
+**Notes:** Previously "Deferred to v2" / §14 Phase 2 roadmap. Deliberately kept OUT of
+`atom-context.md` §7.6/§7.7 in the 2026-11-12 sync pass because it changes a core identity
+rule and is the one resolved gap flagged implement-last — revisit for a canon commit when
+that implementation is scheduled.
 
 ---
 
@@ -623,3 +645,424 @@ AMS/TMS consumption), per user decision 2026-09-25.
 
 **Notes:** Full reasoning, nine resolved open questions (Q1–Q9), and the consolidated
 flow/page/role-matrix synthesis are in `ideation/2026-09-24-roster-management.md`.
+
+---
+
+### [2026-10-16] Goa env — Industry-provisioned Institutions (Khelo Goa) + switcher lockdown
+
+**Problem:** A client-specific deployment ("Goa") wants top-down provisioning:
+remove the Individual's self-service "Create Institution Profile" / "Create Industry"
+switcher options; have exactly one pre-provisioned Industry ("Khelo Goa"); and let
+Khelo Goa create Institutions on behalf of an Individual, link that Individual as
+owner, and optionally add the new Institution to Project(s) at creation time. This
+contradicts the canon that Institutions are Individual-created, self-service
+(§4, §5.2, §12).
+
+**Proposal (under review — not yet finalized):**
+- New RBAC capability on the Industry workspace (e.g. `Institution: Provision`),
+  off by default, mirroring the `Command: Issue` / `Roster: Create` gated pattern.
+- A `created_by` (Industry) vs `owned_by` (linked Individual) data distinction on
+  the Institution object — today creator == owner.
+- An owner-link model that reuses the §7.7.2 "New" invite-by-email pattern when the
+  target Individual has no account, and a consent/accept (pending-link) step before
+  the workspace attaches — architecturally the mirror of MA-creates-Industry-and-
+  links-Individual (§5.3), which is the existing precedent for "admin provisions a
+  workspace on behalf of an Individual."
+- Resolve 3c ("add to Project at creation") against the FA-grant join model
+  (§7.7.3/§7.7.4, §11) — an Institution has no whole-Project membership, only FA
+  grants via apply/invite/Command.
+- Decide env scoping: dedicated single-tenant deployment (config-level disable of
+  switcher options) vs. a new runtime per-tenant feature-flag framework (does not
+  exist in ATOM today — module assignment §8 is the only per-tenant capability gate).
+
+**Related context sections:** §2, §3.1, §4, §5.2, §5.3, §6, §7.7.2, §7.7.3, §7.7.4,
+§7.7.5, §8 (module assignment as the only per-tenant gate), §8.6 (orphan/transfer
+precedent), §10, §11, §12
+
+**Feasibility:** Core = feasible as an extension of the §5.3 MA→Industry linking
+primitive, but requires new primitives (RBAC permission, created_by/owned_by split,
+pending-link consent state, env-scoping decision). 3c is underspecified against the
+FA-grant model. Env-level switcher toggling would be ATOM's first per-tenant
+workspace-switcher gate unless Goa is a dedicated deployment.
+
+**Status:** Under review
+
+**Notes:** Logged from the 2026-10-16 change-request review. Key correction: "Create
+Industry" is already NOT self-service in canon (§5.3) — removing it in a single-
+Industry env is consistent with, not a departure from, the existing model.
+
+---
+
+### [2026-10-22] Project creation — add "Infrastructure" project type
+
+**Problem:** The Project Type dropdown currently offers Training / Tournament / Scouting /
+Others. Sports departments (Khelo Goa, Meghalaya) also run facility/venue
+build-and-maintenance work that fits none of these cleanly.
+
+**Proposal:** Add "Infrastructure" as a fifth value to the Project Type dropdown. Order:
+Training, Tournament, Scouting, Infrastructure, Others (Others stays last). Additive enum.
+
+**Decisions (finalized 2026-10-22):**
+- **Label-only in this release** — no module/FA gating. Design the enum **extensible** so
+  it can drive module/FA defaults in a future release, but implement label behavior now.
+- **Model correction:** the form has TWO separate concepts — **Project Mode**
+  (Default / Event) as a **toggle at the top of the form**, and **Project Type**
+  (Training/Tournament/Scouting/Infrastructure/Others) as a **dropdown**. The Project Type
+  dropdown is **rendered only when Project Mode = Event**; it does NOT appear for
+  Default-mode projects. "Infrastructure" is therefore an Event-mode-only option.
+
+**Related context sections:** §7.1 (architectural Default vs Event axis = the new Project
+Mode toggle; the Type dropdown is a distinct PRD-level axis not yet documented in
+atom-context.md).
+
+**Feasibility:** Feasible now — additive, no module/dependency prerequisite.
+
+**Status:** In Development (started 2026-10-23; all envs incl. Goa + Meghalaya prod).
+
+**Notes:** Persisted to atom-context.md §7.1.1 (Project Mode vs Project Type distinction +
+Infrastructure value) 2026-10-23.
+
+---
+
+### [2026-10-22] Project creation — structured geographical scope (Continent/Country/State[/District])
+
+**Problem:** Geo scope today is an enum (Global / Continental / Country / State) with a
+single free-text "Location" field shown regardless of scope — unstructured, unfilterable,
+inconsistent data. Request title says "map with districts" but body only specifies
+country/state — district ambiguity to resolve.
+
+**Proposal:** Make Location structured and scope-dependent: Global → no field;
+Continental → Continent dropdown (6, no Antarctica); Country → Country dropdown; State →
+dependent Country→State cascade. District confirmed in scope but phased (below).
+
+**Decisions (finalized 2026-10-22/23):**
+- **Phased, forward-compatible approach** to avoid rework:
+  - **Phase A (this release):** Global / Continental / Country / State only. ISO 3166-1
+    countries, ISO 3166-2 states, searchable comboboxes, cascading reset. **Schema is
+    built forward-compatible now** — a `district` table with `state_id` FK ships from day
+    one alongside `country`/`state`, unpopulated/unused in UI. Phase B becomes a data+UI
+    addition, not a redesign.
+  - **Phase B (future release):** activate "District" as a 5th scope value. Data source:
+    India **Local Government Directory (LGD)**, Ministry of Panchayati Raj (~780 districts,
+    stable codes), India-first. Countries without a seeded district dataset do NOT offer
+    the District option (fall back to State as deepest) — never an empty dropdown.
+- **Continents:** fixed 6 — Africa, Asia, Europe, North America, Oceania, South America
+  (Antarctica dropped).
+- Store stable IDs/ISO codes, not display strings.
+- **Existing-project migration:** preserve old free-text Location as read-only legacy
+  value; require structured selection on next edit; optional one-time admin cleanup pass.
+
+**Related context sections:** §7.1, §7.9.4 (residency eligibility — geo data could later
+feed this), §4/§7.9 (institution lineage already models National/State/District tiers —
+ideation 2026-07-20-flow-builder-ideation-v2.md).
+
+**Feasibility:** Phase A feasible now (ISO 3166-1/-2 static seed, ship-once, searchable
+combobox UX). Phase B feasible via LGD India seed. Migration of existing free-text Location
+is the main rollout risk.
+
+**Status:** **Phase A: In Development** (started 2026-10-23; all envs). **Phase B (District):
+not yet scheduled, pending prioritization** — committed in principle, timing OPEN (user
+never answered the scheduling question). Forward-compatible `district` table ships in
+Phase A unpopulated so Phase B is a data+UI addition, not a redesign.
+
+**Notes:** Biggest rollout risk of the four changes = backfilling existing Goa/Meghalaya
+projects' free-text Location. Phase A persisted to atom-context.md §7.1.2 2026-10-23;
+Phase B noted there as planned-but-unscheduled. The only unscheduled item across all 4
+changes is Phase B district timing.
+
+---
+
+### [2026-10-22] Project creation — single banner → multi-image carousel (up to 5)
+
+**Problem:** Project creation takes one banner image; project details page shows a single
+static banner. Limited for showcasing venues/events.
+
+**Proposal:** Multi-image upload, ordered, rendering as an auto-scrolling carousel on the
+Project Details page. First image = cover (used on project cards). Per-image
+add/remove/reorder/replace on edit. 1 image → static (no autoplay); 2–5 → carousel.
+
+**Decisions (finalized 2026-10-23):**
+- Current state: banner is **mandatory, single image, JPG/PNG only, max 2MB.**
+- **New: min 1 (stays mandatory, NOT optional), max 5.** File types stay **JPG/PNG**
+  (WebP dropped — not currently supported, not requested). **2MB-per-image cap carried
+  forward** (no size increase).
+- 16:9 crop and 5s autoplay interval = recommended defaults, non-blocking, pending final
+  dev/design sign-off.
+- **Migration:** copy each existing project's single banner into carousel slot #1
+  automatically (lossless; every project already has exactly one since banner was
+  mandatory).
+
+**Related context sections:** §7.1 (Project Details surface), §7.5 (Project card / Industry
+Overview surfaces — cover image = slot #1).
+
+**Feasibility:** Feasible now. Schema change banner_url (string) → banner_images (ordered
+array); auto-migration clean and lossless.
+
+**Status:** In Development (started 2026-10-23; all envs).
+
+**Notes:** Because banner was mandatory, every existing project migrates to exactly one
+carousel image — no empty/placeholder case for legacy data. Persisted to atom-context.md
+§7.1.3 2026-10-23.
+
+---
+
+### [2026-10-22] Individual profile — free-text bio field
+
+**Problem:** After registration an Individual has no self-description field; Industries
+reviewing applications/invites/nominations see only structured fields.
+
+**Proposal:** Optional free-text "Bio" (500 chars, plain text), editable via Profile →
+Edit Profile. Visible to self + any Industry/Institution that can already see that
+Individual in a join/nomination/roster context (piggybacks on existing visibility, like
+Project Progress §7.5 — no new permission). Not a fully public internet profile in v1.
+
+**Decisions (finalized 2026-10-23):**
+- **No existing "About" section** on the Individual profile — bio is a **net-new field/
+  section**, NOT nested in a pre-existing About block.
+- **500-char limit**, plain text (no rich text/HTML).
+- Visible to Industry wherever they already view that Individual's profile (application
+  review, roster, etc.) — consistent with the piggyback-on-existing-visibility model.
+- Basic profanity filter + PII-pattern handling (strip/flag email/phone/URL) given minor
+  athletes; full moderation deferred.
+
+**Related context sections:** §2 (Individual root identity), §6 (Individual workspace =
+personal profile), §7.7.1/§7.7.2 (profile seen during apply/invite), §7.9.8 (Search
+Existing User), §8.6 (minor-safeguarding precedent — bio by/about a minor is a PII risk).
+
+**Feasibility:** Feasible now. Nullable additive field — no migration needed.
+
+**Status:** In Development (started 2026-10-23; all envs).
+
+**Notes:** Individual-workspace profile only — NOT the Institution or Industry profile.
+Persisted to atom-context.md §6.1 (new Individual Profile subsection) 2026-10-23.
+
+---
+
+### [2026-11-12] Flow Builder Gap 2 — Registration Setup splits into Option 1 (Sports-Based) / Option 2 (Non-sport)
+
+**Problem:** The Registration Setup tree forced every Joining Form under a Sport
+(`Sport → User Type → Sub-Type → Form`), leaving sport-agnostic User Types (Official,
+Support Staff, Volunteer, Media, Sponsor) with no valid home — they'd have to be
+duplicated under every Sport or arbitrarily parented to one.
+
+**Proposal (RESOLVED 2026-11-12, AskUserQuestion-confirmed):** two parallel,
+coexisting branches in the same node/Project — **Option 1 (Sports-Based)** unchanged,
+and **Option 2 (Non-sport)**: `User Type → Sub-Type → Joining Form` with no Sport axis,
+no MA-locked eligibility section, Industry palette only. Both can be built in one
+Project. Matches the SportsEngine/TeamSnap parallel-track pattern; the "General
+pseudo-Sport bucket" alternative was rejected. **Option 2 is quota-exempt for v1.**
+
+**Flagged future (not built):** an optional **Project-granularity Max/Min** cap per
+Option-2 User Type (the Quota Setup entry shape already supports Project granularity,
+§7.9.5 — the gap is only a non-Sport entry point into it).
+
+**Related context sections:** §7.9.2, §7.9.3, §7.9.8. Source:
+`atom-flow-builder-sports-registration-setup.md` §37.
+
+**Feasibility:** Feasible now — Phase 1 (Flow Builder v1).
+
+**Status:** Committed to Phase 1 — persisted to atom-context.md §7.9.2 (Registration
+tracks), §7.9.3 (toggle scope), §12, §15 on 2026-11-12.
+
+**Notes:** The future Project-granularity Option-2 cap remains undesigned.
+
+---
+
+### [2026-11-12] Flow Builder Gap 7 — per-Sport Industry "Open Registration" toggle
+
+**Problem:** Registration & Nomination opened automatically only on the **whole node's**
+full Level 2 rollup — blocking every Sport behind the slowest one, and blocking
+non-participant roles behind participant quota math they don't need.
+
+**Proposal (RESOLVED 2026-11-12, AskUserQuestion-confirmed):** registration opening
+becomes an explicit, manually-flipped Industry **"Open Registration" toggle**, **per
+Sport** for Option 1 (available once that Sport's Level 2 Published, or Open Quota
+Published for Open mode — the Open-shaped equivalent, since Open has no Level 2), plus a
+**separate toggle for Option 2** (requires only its own forms Published; quota-exempt).
+A Sport that finishes early can open early. **Min-enforcement / no-override (§7.9.6) is
+unchanged** — only the opening trigger changed from automatic whole-node rollup to
+per-Sport Industry-gated. Option 2 has **no Nomination step**; its Institution-mediation
+is a **per-User-Type flag**.
+
+**Flagged (not designed):** whether the toggle opens Registration + Nomination together
+or separately per Sport; the exact "direct" registration mechanism for Option 2.
+
+**Related context sections:** §7.9.8 (supersedes the whole-node rollup *opening*
+trigger), §7.9.6 (Min unchanged), §7.9.2 (Option 2). Source:
+`atom-flow-builder-registration-nomination.md` §6.
+
+**Feasibility:** Feasible now — Phase 1 (Flow Builder v1).
+
+**Status:** Committed to Phase 1 — persisted to atom-context.md §7.9.8, §12, §14 on
+2026-11-12.
+
+**Notes:** The two flagged sub-items above stay open for a later design pass.
+
+---
+
+### [2026-11-12] Flow Builder Gap 1 — Open-event lifecycle (deadline, lottery, states, notifications, Team paths)
+
+**Problem:** Open Quota (§7.9.7) had the quota math (Max Entries + Selection target) but
+no end-to-end lifecycle — no deadline, no surfaced pending/full state, no outcome
+notifications, no defined Reserve-promotion mechanism, no reopen rule, and Team-under-Open
+was single-path.
+
+**Proposal (RESOLVED 2026-11-12, all 7 items AskUserQuestion-confirmed):** (1) optional
+Registration Deadline alongside Max Entries (close on whichever first); (2) Selection
+method Manual **or** Random draw, Industry's choice per instance (weighted-ticket out);
+(3) explicit "Self-Register closed/full" + per-applicant "Submitted — pending Selection"
+states; (4) reopen/extend **pre-Selection only** (post-Selection and cross-edition deferral
+out); (5) Reserve promotion stays **manual** — withdrawal reopens the slot as a drag
+target (auto-promotion/claim-window pattern considered and **rejected**); (6)
+Selection-outcome notifications (Selected / on Reserve / not selected) via base
+Notifications (§8.1), not phase-gated; (7, ORIGINAL — SUPERSEDED 2026-11-13, see below)
+Team-under-Open gets **both** a captain-led whole-team path and a free-agent individual
+path (free agents forced to pick a Sub-Type/role at registration).
+
+**Flagged (not designed):** ~~how Path-A (captain) and Path-B (free agent) share the one
+cap~~ — moot, see 2026-11-13 supersession below; exact notification copy/timing; lottery
+sub-quotas.
+
+**Related context sections:** §7.9.7, §7.9.8 (brittleness), §8.1. Source:
+`atom-flow-builder-quota-setup.md` §9.7; research `2026-11-05-open-events-and-non-sport-
+usertype-forms-research.md`.
+
+**Feasibility:** Feasible now — Phase 1 (Flow Builder v1). Notifications already exist.
+
+**Status:** Committed to Phase 1 — persisted to atom-context.md §7.9.7, §12, §14 on
+2026-11-12. **Item 7 superseded 2026-11-13** — see the dedicated entry below;
+atom-context.md updated same day.
+
+**Notes:** The 2026-11-05 research doc was pure research (open questions) — this entry
+records only the subsequently-confirmed decisions, not the research alternatives.
+
+---
+
+### [2026-11-13] Flow Builder Gap 1, item 7 — Team-under-Open redesigned around persistent "My Teams" entity
+
+**Problem:** The 2026-11-12 resolution above gave Team-under-Open two parallel entry
+routes (captain-led whole-team + free-agent individual) sharing one cap, with the
+sharing mechanic explicitly flagged as undesigned.
+
+**Proposal (SUPERSEDES 2026-11-12 item 7, not a silent overwrite):** Abhijeet brought a
+fully worked 34-step UX flow. Team becomes a **persistent, ATOM-wide "My Teams" entity**
+— an Individual builds it once (name, Sport, Gender/Age category, roster via
+search-and-invite accept/reject), independent of any Project — then **Applies as Team**
+to a specific open event. ATOM hard-blocks the application unless the roster **exactly
+matches** the Discipline's Playing (Master-Admin-fixed) + Reserve (Industry-set) total —
+no partial-roster applications. Applying enters the flat applicant pool directly
+("Submitted — pending Selection") — no separate verification/approval gate; Selection
+(§7.9.4/§9.4, unchanged mechanic) is still the only place a team is picked to play, now
+at **team granularity** (Main/Reserve = which teams, not which individuals). **Team
+Manager/Captain is not a Role or User Type** — just the creator, who may also add
+themselves to the roster — confirmed explicitly to avoid conflict with the locked
+one-Role-per-Individual-per-Project rule (Gap 6, §2.9).
+
+**Net effect on Quota Setup:** the Industry-authored Sub-Type playing-breakdown field
+(§8/§9.5's "5 Batsman/4 Bowler/2 All-Rounder" pattern) is dropped entirely — role
+composition inside a self-assembled roster is the Team Manager's business, not ATOM's.
+Quota Setup collapses to **three fields**: Max Teams that can apply (team-denominated
+cap, replacing per-Sub-Type Max Entries), Max Playing Team (Selection target, unchanged
+concept), Max/Min Reserve per team (unchanged, now the number completing the
+roster-exact-match target). This makes the previously-flagged "how do Path A and Path B
+share the same cap" item **moot** — there is no Path B, at least for now. Free-agent
+entry is **dropped, not ruled out permanently** — Abhijeet: "We don't need this flow now.
+My flow will be the one."
+
+**Flagged (not designed):** UX for a Team Manager managing roster size across multiple
+target events with different Reserve requirements; whether a disbanded/edited My Teams
+entity affects an already-submitted pending Team Application (withdrawal-brittleness
+class); where "My Teams" itself (an Individual-account-level, cross-Project feature) is
+documented architecturally, since it is not a Flow Builder canvas.
+
+**Related context sections:** §7.9.7 (Open Quota — Team under Open), §12, §14, §15
+glossary (My Teams, Selection). Source: `atom-flow-builder-quota-setup.md` §9.8 (new;
+§9.5 and §9.7 item 7 annotated superseded in place, not deleted);
+`2026-11-12-flow-builder-registration-quota-setup-gaps.md` Gap 1 addendum;
+`2026-11-12-flow-builder-open-event-full-flow.md` resynced (Node 3/Node 4).
+
+**Feasibility:** Feasible now — Phase 1 (Flow Builder v1); simpler than the superseded
+dual-path model (fewer new fields, no cap-sharing mechanic needed).
+
+**Status:** Committed to Phase 1 — persisted to atom-context.md §7.9.7, §12, §14, §15 on
+2026-11-13. Marked DONE by Abhijeet same session.
+
+**Notes:** Explicitly recorded as a supersession per Abhijeet's request, not a silent
+overwrite — the superseded 2026-11-12 "both paths" text stays visible (struck through /
+annotated) in both atom-context.md and the source ideation doc rather than being deleted.
+
+---
+
+### [2026-11-12] Flow Builder Gap 3 — reuse one Joining Form across multiple User Types/Sub-Types
+
+**Problem:** Registration Setup's Form Builder is strictly per-leaf (one form per
+`Sport × User Type × Sub-Type`) with no copy/template/apply-to-many affordance — N
+near-identical Sub-Type forms must be rebuilt field by field, with real typo/
+single-source-of-truth risk. Compounds with Gap 2 (Option 2 adds more leaves).
+
+**Proposal (OPEN — not yet decided):** options put to Abhijeet, none chosen: (a)
+"Duplicate form" action (copy, diverges freely); (b) linked "Form Template" entity (edits
+propagate, more build, raises MA-locked-field cross-Sport question); (c) multi-select
+apply during initial build. Does not reopen D18 (leaf-only forms, no structural
+inheritance) — this is a convenience action on top of the independent-leaf model.
+
+**Related context sections:** §7.9.2 (Registration Setup Form Builder). Source:
+`2026-11-12-flow-builder-registration-quota-setup-gaps.md` Gap 3.
+
+**Feasibility:** Feasible now (authoring-convenience; lowest architectural risk).
+
+**Status:** Proposed / open — to be worked after Gap 5.
+
+**Notes:** Open question: copy-once (simple, diverges) vs. live template (stays in sync,
+more build + MA-locked-field cross-Sport interaction).
+
+---
+
+### [2026-11-12] Flow Builder Gap 4 — bulk quota-setting across many Disciplines × User Types
+
+**Problem:** Quota Setup Level 1 entry creation is a guided "+Add Quota" flow, one entry
+at a time; a multi-sport Games (e.g. 10 Sports × 3 User Types = 30+ entries) repeats it
+with mostly the same numbers. The one-at-a-time flow is intentional (applicable User Type
+per Discipline isn't knowable in advance) — any bulk fix must preserve that correctness.
+
+**Proposal (OPEN — not yet decided):** options put to Abhijeet, none chosen: (a) matrix/
+grid entry (needs a rule for cells where the User Type doesn't apply to a Discipline's
+Type — Individual/Double/Team field-shape differences); (b) "apply same value to multiple"
+bulk-edit after creation; (c) per-entry "copy numbers to..." action.
+
+**Related context sections:** §7.9.5 (Quota Setup Level 1). Source:
+`2026-11-12-flow-builder-registration-quota-setup-gaps.md` Gap 4.
+
+**Feasibility:** Feasible now (authoring-convenience; lowest architectural risk).
+
+**Status:** Proposed / open — to be worked after Gap 5.
+
+**Notes:** Open question: is the pain mainly creation (grid) or re-editing (bulk-edit)?
+
+---
+
+### [2026-11-12] Flow Builder Gap 5 — optional Team Manager alongside each Team
+
+**Problem:** New requirement — every registered Team should optionally have a Manager.
+No concept of this exists anywhere in canon. A Manager is structurally unlike the existing
+Team role-slot model (counts that must sum exactly to a Master-Admin-fixed playing total):
+it's **optional**, **exactly one per team**, and must **not** count against the fixed
+playing-member total.
+
+**Proposal (OPEN — net-new modeling, not yet decided):** likely a separate "Manager"
+field on the Quota Setup Level 1 Team template, explicitly outside the Max/Min/role-
+breakdown/Reserve sum. Central open question: is Manager a new **User Type** (own Joining
+Form, possibly sport-agnostic → ties to Gap 2 Option 2) or a lightweight **team attribute**
+(name/contact, no separate person record)? Also: generic to all Team Disciplines or
+per-Discipline opt-out; confirm it sits outside the fixed playing total.
+
+**Related context sections:** §7.9.5 (Quota Setup Level 1, Team), §7.9.2 (Registration
+Setup; Option 2 if sport-agnostic), §7.9.8 (Team registration). Source:
+`2026-11-12-flow-builder-registration-quota-setup-gaps.md` Gap 5.
+
+**Feasibility:** Feasible now as design, but net-new modeling — next gap to be worked.
+
+**Status:** Proposed / open — next in the working order (before Gaps 3+4).
+
+**Notes:** May reuse whatever "doesn't count toward a fixed total" quota shape Gap 2's
+parked Option-2 Project-granularity item lands on.

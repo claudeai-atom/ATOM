@@ -259,6 +259,32 @@ also named in §4) use the same invite lifecycle and the same **Expires
 on** field as Industry invites (§7.7.6). This feature pins down only the
 expiry behavior on that send form; it does not add other new form fields.
 
+### 6.1 Individual Profile — Bio — In Development (2026-10-23)
+
+The **Individual** workspace profile (the root-identity personal profile,
+§2) carries an optional free-text **Bio** field. This is a **net-new
+field/section** — there was no prior "About" section to nest it in — and
+it belongs to the **Individual** profile only, **not** the Institution or
+Industry profile.
+
+- **Field:** optional, **max 500 characters**, **plain text** (no rich
+  text/HTML; HTML stripped/escaped), with a live character counter.
+- **Edit path:** added/updated/cleared post-registration via **Profile →
+  Edit Profile** (not collected during registration).
+- **Visibility:** shown on the Individual's own profile view, and visible
+  to any Industry/Institution **wherever they already view that
+  Individual's profile** — application review (§7.7.1), invite "Existing"
+  lookup (§7.7.2), Nomination "Search Existing User" (§7.9.8), roster
+  member picker/detail (§8.6). This **piggybacks on existing visibility —
+  no new RBAC permission** (same pattern as Project Progress, §7.5). It
+  is **not** a public internet profile in v1; no per-field public/private
+  toggle in v1.
+- **Safety:** basic profanity filter + PII-pattern handling (strip/flag
+  email/phone/URL), given ATOM manages minor athletes (§8.6 safeguarding
+  precedent); full human moderation deferred.
+- **Migration:** nullable additive field — existing users simply have an
+  empty bio; no data migration.
+
 ---
 
 ## 7. Project Architecture
@@ -271,6 +297,96 @@ expiry behavior on that send form; it does not add other new form fields.
 
 Lifecycle (both types): `Draft → Upcoming → Ongoing → Completed →
 Cancelled/Archived`
+
+#### 7.1.1 Project Mode vs Project Type (Project Creation) — In Development (2026-10-23)
+
+Two **distinct** axes exist on the Project Creation form and must not be
+conflated:
+
+- **Project Mode** — a **toggle at the top of the form**, values
+  **Default / Event**. This is the *architectural* axis defined above
+  (Default Project vs Event Project) and governs real behavior
+  (one-per-Industry Default, unlimited time-bound Events).
+- **Project Type** — a **dropdown classification field**, values
+  **Training · Tournament · Scouting · Infrastructure · Others** (Others
+  last, as the catch-all). This is a **PRD-level label only** — it does
+  **not** gate modules, Functional Areas, or the §7.8 Service mapping in
+  the current release.
+
+**Conditional rendering.** The Project Type dropdown is shown **only when
+Project Mode = Event**; it does **not** appear for Default-mode projects.
+
+**`Infrastructure`** is a new Project Type value (facility/venue
+build-and-maintenance work), added as an Event-mode-only option. The
+Project Type enum is designed **extensible**, so a future release may
+attach module/FA defaults to a Type without a schema redesign — no such
+gating exists now.
+
+#### 7.1.2 Project Creation — Geographical Scope & Location — In Development (2026-10-23)
+
+A Project carries a **Geographical scope** selector that drives a
+**dynamic, scope-dependent Location field** (replacing the earlier
+always-on free-text Location). This is structured reference data, not
+free text.
+
+**Phase A (this release):** scope values `Global · Continental · Country ·
+State`:
+
+| Scope | Location input |
+|---|---|
+| **Global** | No location field. |
+| **Continental** | One **Continent** dropdown — fixed list of **6**: Africa, Asia, Europe, North America, Oceania, South America (Antarctica excluded). |
+| **Country** | One searchable **Country** dropdown (ISO 3166-1, ~249). |
+| **State** | **Country** dropdown → dependent **State** dropdown (ISO 3166-2), states filtered to the selected country. |
+
+- Reference data: `country(id, iso2, name)` and `state(id, country_id
+  FK, iso_code, name)` — static seed (ISO 3166-1 / 3166-2), ship-once,
+  rarely changes. Country/State use **type-to-search comboboxes**.
+- Changing Country resets State; changing Scope clears lower selections.
+- Non-Global scope requires its deepest dropdown; store **stable IDs/ISO
+  codes**, never display strings; no free-text entry.
+- **Forward-compatible schema:** a `district(id, state_id FK, lgd_code,
+  name)` table ships **now but unpopulated and unsurfaced**, so Phase B
+  is a data+UI addition rather than a redesign.
+
+**Phase B (planned, not yet scheduled — pending prioritization):**
+activate **District** as a 5th scope value with a Country → State →
+District cascade. Data source: India's **Local Government Directory
+(LGD)**, Ministry of Panchayati Raj (~780 districts), **India-first**
+(both live deployments, Goa and Meghalaya, are Indian states where
+district is the only meaningfully discriminating level). For any country
+without a seeded district dataset the District option is **not offered**
+(State stays the deepest level) — never an empty dropdown.
+
+**Migration (existing projects, all envs incl. Goa & Meghalaya prod):**
+no silent fuzzy-matching of legacy free-text to structured data. Map the
+old scope enum 1:1 where identical, **preserve the old free-text Location
+as a read-only legacy value**, and **require structured selection on next
+edit**; optional one-time admin cleanup pass per environment.
+
+#### 7.1.3 Project Creation — Banner Media (Carousel) — In Development (2026-10-23)
+
+A Project's banner is a **multi-image carousel** (replacing the earlier
+single mandatory banner):
+
+- **Count:** minimum **1** (banner stays **mandatory**, not optional),
+  maximum **5**. Images are an **ordered set** with drag-to-reorder;
+  **slot #1 is the cover/primary**, used on project cards, the Projects
+  list, and the Industry Overview "ongoing projects" section (§7.5).
+- **File constraints (carried forward from current support):** **JPG /
+  PNG only** (WebP not added), **max 2 MB per image**.
+- **Edit:** add (up to 5) / remove / replace / reorder; cannot drop below
+  the minimum of 1.
+- **Carousel on Project Details:** **1 image → static** (no autoplay/
+  controls); **2–5 → auto-scrolling carousel** (loop, pause on hover/
+  focus, prev/next arrows, dot indicators). Recommended defaults (16:9
+  crop, 5 s autoplay interval) are non-blocking, pending dev/design
+  sign-off.
+- **Schema/migration:** single `banner_url` becomes an ordered
+  `banner_images` array; each existing project's banner auto-migrates to
+  `banner_images[0]`. Because the banner was mandatory, every existing
+  project migrates to exactly one image — no empty/placeholder legacy
+  case.
 
 ### 7.2 Registration Modes
 
@@ -687,9 +803,8 @@ still work exactly as described in §7.7.
 ### 7.9 Flow Builder — Registration & Quota Setup
 
 Flow Builder is the Industry's Project-configuration tool. It has two
-top-level tabs: **Hierarchy Setup** (Functional Areas / Institutions —
-covered by §3.1, §7.4) and **Registration & Quota Setup**. This section
-documents the latter, which contains **four fixed, system-defined nodes**
+top-level tabs: **Hierarchy Setup** (§7.9.0, below) and **Registration &
+Quota Setup**. The latter contains **four fixed, system-defined nodes**
 run in order (users cannot add, delete, or reorder them):
 
 ```
@@ -705,6 +820,99 @@ Reject → Configured) — approval is permission-based, not mandatory.
 Terminology: throughout Flow Builder the competition leaf is the
 **Discipline** (§7.9.1). Earlier drafts used "Event"; "Discipline" is
 now canonical here.
+
+#### 7.9.0 Hierarchy Setup
+
+**Hierarchy Setup is Flow Builder's first tab** — an Industry-authored,
+node-based canvas that builds a Project's participation structure: which
+Functional Areas exist, and which Institutions and Individuals are
+attached to the Project and how they're organized. It answers *who
+structurally belongs to this Project and under what governance* — a
+distinct question from Registration & Quota Setup's *how many can
+register and who filled the slots* (§7.9.1–§7.9.9 below); the two are
+deliberately separate graphs, never cross-referenced on this canvas.
+
+**This is a participation lineage, not the Primary Hierarchy (§3.1).** FA
+remains a Project-scoped entity owned at the system level exactly as
+§3.1/§7.4 describe. Hierarchy Setup's canvas is how an Industry organizes
+who's attached to a Project's FAs — which can now include an Institution
+or Individual sitting structurally *above* one or more FA nodes (see
+"Legal parent/child edges" below) without changing FA's fixed place in
+§3.1's ownership ladder. The two are different axes that need not map
+onto each other.
+
+**Node types** (Node Library panel, dragged onto the canvas): Functional
+Area (FA), Institution, Individual.
+- **FA** — name, description, FA Head (assignee), Notification Recipients
+  (FA Head / Institution Admins / Industry Users / Individuals / Project
+  Managers), a linked-count badge.
+- **Institution** — a Command action (see "Join method" below), a
+  read-only **type tag** (a fixed list — e.g. Academy / College / Club /
+  School — set by the Institution itself on its own profile, not
+  authored here), a count badge of its own children, an "Open sub-canvas"
+  button once it has children, and status.
+- **Individual** — Role + User Type (set at Command time, not shown on
+  the node face), and status. No type tag.
+
+**Legal parent/child edges.** Project, Institution, and Individual can
+each parent FA, Institution, or Individual as direct children. The only
+restriction: **FA cannot parent FA.** This lets an Institution or
+Individual be positioned as a "Project Owner" overseeing one or more
+FAs — e.g. Project → an Individual → several FA nodes, each FA continuing
+normally with its own Institution/Individual descendants. An Individual
+is therefore **not always a leaf** — it stays a leaf only when nothing is
+added under it, same as any other node type. **Permissions for an entity
+acting in this Project-Owner position are not yet defined** — not to be
+assumed until designed as its own thread (tracked against the same
+Institution-level-Roles dependency as §7.7.3's Phase 2 item, below).
+
+**Canvas rendering — uncapped depth, strict level isolation.**
+- The main canvas renders the Project's direct children (FA, Institution,
+  or Individual), plus — inline — any FA's own direct children. **FA is
+  boundary-transparent:** it never creates a sub-canvas, so its children
+  always render alongside it, wherever it's nested.
+- An Institution or Individual's own children are visible only inside
+  *its own* sub-canvas, opened via "Open sub-canvas," breadcrumbed with
+  real node names (e.g. "Hierarchy > Rising Star Sport Academy >
+  Greenwood International School"). Sub-canvas nesting is **uncapped** —
+  an Institution/Individual inside a sub-canvas may open a further
+  sub-canvas of its own children, recursively, with no fixed depth limit.
+- **Invariant:** a canvas (main or any sub-canvas) renders its local
+  root's direct children, plus any FA among them renders its own children
+  too (transparency); a non-FA child's own children require opening that
+  child's own sub-canvas — never flattened onto an ancestor canvas.
+- **Enforcement:** the current canvas's local root has an outgoing
+  connection handle; every FA node on the canvas always has one too
+  (permanent, since it's boundary-transparent); every other node has
+  none — a dropped node can only attach to the root or a visible FA,
+  never chain onto a sibling. The on-canvas "Connection Rule" help text is
+  generated per canvas, naming the actual local root.
+
+**Join method — Command only (§7.7.5).** Hierarchy Setup has no Invite
+action. Apply and Invite are handled entirely outside Flow Builder, via
+User Management's own table + button UI, tracked on the Requests &
+Invitations page (§7.7, §15); Hierarchy Setup only places entities
+already part of that flow.
+- Command can only target an Individual or Institution **already
+  registered on ATOM** (§7.7.5) — a genuinely new person/org must be
+  onboarded via User Management's Invite flow first (which supports "New"
+  via email), then Commanded into the Project's Hierarchy.
+- Grant axes: an Individual gets User Type + Role; an Institution gets a
+  Functional Area grant and/or a Quota Grant (configured later, in Quota
+  Setup — §7.9.5–§7.9.6) — FA-only, quota-only, both, or neither.
+- The canvas must also represent apply-path joiners (people who joined
+  via Apply, §7.7.1) alongside Command-placed ones.
+
+**Status.** No generic status badge. A Commanded node that's fully Active
+shows no badge at all; the only status ever shown is a single labeled
+**"Details Pending"** badge (§7.7.5's Active — Details Pending), displayed
+while the Project's Dynamic Form for that node is incomplete, clearing
+once filled.
+
+**v1 authoring scope.** The canvas — at any depth, including every
+sub-canvas — is **Industry-authored only**. An Institution operating its
+own sub-canvas from its own workspace is explicitly deferred, pending
+Institution-level Roles (§7.7.3 Phase 2 dependency).
 
 #### 7.9.1 Sports Setup & the Master-Admin Sports Library
 
@@ -786,6 +994,33 @@ fields. (A free-form drag-to-connect canvas was considered and
 rejected.) Publish is **node-wide**; per-Sport Publish gating was
 considered and deferred (backlog).
 
+**Registration tracks — Option 1 (Sports-Based) vs. Option 2 (Non-sport)
+(Decided 2026-11-12).** Opening Registration Setup presents **two parallel
+branches that coexist in the same node and Project** (not an exclusive
+fork):
+
+- **Option 1 — Sports-Based Registration.** The Sport-scoped tree above
+  (`Sport → User Type → Sub-Type → Joining Form`), unchanged — the
+  MA-locked eligibility section plus the Industry palette.
+- **Option 2 — Non-sport Registration.** A parallel tree keyed on **User
+  Type → Sub-Type → Joining Form with no Sport axis**, for roles that
+  belong to no Discipline (Official, Support Staff, Volunteer, Media,
+  Sponsor, etc. — the User-Type-library entries that previously had no
+  valid home under the Sport-forced tree). Because there is no Sport,
+  there is **no Discipline eligibility to capture — no locked Master-Admin
+  section, Industry palette only.** An Industry can build Athlete/Coach
+  forms under Option 1 *and* Volunteer/Official forms under Option 2 in
+  the same Project, same node, same Publish gate.
+
+**Option 2 is quota-exempt for v1** — anyone who completes the form is in;
+no ceiling, and no Quota Setup entry (§7.9.5) is required or possible for
+an Option 2 User Type. (An *optional* Max/Min cap at **Project
+granularity** per Option-2 User Type is a flagged future addition — the
+quota entry shape already supports Project granularity, §7.9.5, so the
+gap is only a non-Sport entry point into it; not built — backlog.) This is
+the parallel non-sport-track pattern used by SportsEngine/TeamSnap; a
+"General pseudo-Sport bucket" alternative was considered and rejected.
+
 #### 7.9.3 Mode of Registration (Open vs Closed)
 
 **Mode of Registration** is a **single Project-wide toggle** surfaced at
@@ -804,6 +1039,11 @@ Project, **not** per Sport, per User Type, or per Discipline. Default
 
 An earlier design placed this per-leaf; it is now a single Project-wide
 switch.
+
+**Scope (Decided 2026-11-12):** the Open/Closed toggle governs **Option 1
+(Sports-Based) registration only** (§7.9.2). **Option 2 (Non-sport)
+registration is a separate, always-available, quota-exempt path untouched
+by this toggle** — it is neither Open nor Closed in these terms.
 
 #### 7.9.4 Quota Setup — Eligibility (stage 1)
 
@@ -922,15 +1162,98 @@ instead of Level 1/Level 2:
   and draft-until-exact-fill-then-Publish lifecycle. Excess above target
   becomes a Reserve/waitlist tier (not a hard cut) — inherits the same
   withdrawal-brittleness gap as Closed (backlog).
-- **Team under Open** — individuals self-register into a Team-type
-  Discipline (tagged by Sub-Type); Selection distributes them across up
-  to Max Team teams' Level 1 role-slot template. Not a team-count-based
-  cap.
+- **Team under Open (Decided 2026-11-13 — supersedes the earlier
+  individual-self-register model)** — Team is a **persistent, ATOM-wide
+  "My Teams" entity** (name, Sport, Gender/Age category, roster built via
+  search-and-invite), created once and reusable across Projects/events,
+  not assembled inside a single Project's registration. A Team Manager
+  (just the creator — no new Role/User Type, may also play on their own
+  roster) picks a target event and **Applies as Team**; the confirmed
+  roster must **exactly match** that Discipline's Playing (Master-Admin-
+  fixed) + Reserve (Industry-set) total — no partial-roster subset
+  applications. Quota Setup for this case drops the Sub-Type role
+  breakdown entirely and collapses to three fields: **Max Teams that can
+  apply** (team-denominated cap, replaces per-Sub-Type Max Entries), **Max
+  Playing Team** (Selection target, unchanged concept), **Max/Min Reserve
+  per team** (the number completing the exact-match target). Selection
+  (§7.9.8) now operates at **team granularity** (Main/Reserve = which
+  teams, not which individuals). A free-agent individual entry path was
+  considered (2026-11-12) and is **dropped for now, not designed** — only
+  the captain-led My Teams path is in scope.
+
+**Open-event lifecycle (Decided 2026-11-12).** Beyond the quota math
+above, an Open Project's registration runs with these lifecycle rules
+(confirmed via AskUserQuestion; a few finer mechanics remain flagged for a
+later pass — backlog):
+
+- **Registration Deadline (optional).** Sits alongside Max Entries;
+  Self-Register closes on **whichever fires first** (deadline or cap-hit).
+  Reuses the existing absolute-date/scheduler substrate (Eligibility
+  cutoff §7.9.4, Command deadline §7.7.5, Invite "Expires on" §7.7.6).
+  Max Entries alone (capacity-only) stays valid — the deadline is purely
+  additive.
+- **Explicit pool states.** When Max Entries or the deadline is hit, the
+  pool shows a surfaced **"Self-Register closed/full"** state, and every
+  registrant carries a per-applicant **"Submitted — pending Selection"**
+  status until Selection runs — never a silent close. This pending tier is
+  structural to Open and has no Closed-mode equivalent (Closed is
+  exact-match).
+- **Selection method — Manual or Random draw, Industry's choice per
+  instance.** Manual is the existing Main/Reserve drag-and-drop; **Random
+  draw** auto-populates the same Main/Reserve zones against the same target
+  math. Weighted-ticket (repeat-applicant) lotteries are out — no
+  multi-edition concept in a single Project.
+- **Reopen/extend — pre-Selection only.** Raising Max Entries or extending
+  the deadline is allowed **before** Selection runs; editing **after**
+  Selection has run/Published is out of scope (same unsolved
+  edit-after-registration teardown as the §7.9.8 brittleness risk).
+  Cross-edition deferral is out of scope.
+- **Reserve promotion stays manual.** A Main-zone withdrawal **reopens
+  that slot as a drag target** for the next Reserve person, dragged in
+  manually. The auto-promotion / timed-claim-window / auto-advance pattern
+  was considered and **rejected** (it would change the locked
+  manual-only-promotion rule). This adds only the reopen affordance; it
+  does not otherwise solve the exact-match brittleness (§7.9.8).
+- **Selection-outcome notifications.** On Selection Publish, every
+  applicant is notified **Selected / on Reserve / not selected**, reusing
+  the base Notifications capability (§8.1) — not phase-gated.
+- **Team under Open — captain-led My Teams path only (Decided 2026-11-13;
+  supersedes the 2026-11-12 "both paths" resolution).** See the My Teams
+  model above (§7.9.7's Open Quota list). A free-agent individual entry
+  path (individuals self-registering singly, forced to pick a Sub-Type/
+  role so Selection could build composite teams) was designed and
+  confirmed on 2026-11-12, then explicitly superseded the next day in
+  favor of the persistent My Teams entity — Abhijeet: "We don't need this
+  flow now. My flow will be the one." Free-agent entry is dropped, not
+  ruled out permanently (backlog, flagged to revisit if reopened).
 
 #### 7.9.8 Registration & Nomination
 
 The final node unlocks on Quota Setup's full Level 2 rollup. A contingent
 Institution does two things in sequence.
+
+**Registration opening — per-Sport Industry toggle (Decided 2026-11-12;
+supersedes the automatic whole-node rollup as the *opening* trigger).**
+Registration no longer opens automatically for the whole node the moment
+Level 2 fully rolls up. Instead each Sport gets an explicit,
+manually-flipped Industry **"Open Registration"** toggle:
+
+- **Per Sport (Option 1, §7.9.2).** The toggle becomes available only once
+  that Sport's own quota math is genuinely ready — its **Level 2
+  Published** (Closed) or its **Open Quota Published** (Open, which has no
+  Level 2, §7.9.7) — and then Industry decides *when* to actually open it.
+  A Sport that finishes its quota chain early can open registration early
+  instead of waiting on the slowest Sport. **The Min-enforcement /
+  no-override rule (§7.9.6) is unchanged** — Level 2 still cannot Publish
+  without Min genuinely met; only the *next* step is now per-Sport and
+  Industry-gated rather than an automatic whole-node rollup.
+- **Separately, Option 2 (Non-sport, §7.9.2).** Its own toggle,
+  independent of every Sport, requiring only Option 2's own Registration
+  Setup forms to be Published (quota-exempt). **Option 2 has no Nomination
+  step** — form submission is the end (no Discipline to nominate into).
+  Whether an Option-2 User Type registers through an assigned Institution
+  or directly is a **per-User-Type flag** set at Registration Setup, not
+  one global rule.
 
 **Registration** — the contingent onboards users against its Level 2
 allocation:
@@ -1463,6 +1786,27 @@ short-circuited by a feature design:
   invite. An expired Flow Builder Registration Invite **auto-releases its
   `Σ (Q + R)` slot** (§7.9.8). No org-level default/max policy and no
   symmetric expiry on Join Requests in v1 (§7.7.6).
+- **Registration Setup has two parallel tracks (Decided 2026-11-12):**
+  **Option 1 (Sports-Based)** — Sport-scoped Joining Forms with MA-locked
+  eligibility — and **Option 2 (Non-sport)** — User-Type-keyed forms, no
+  Sport axis, no eligibility section, **quota-exempt in v1**. Both coexist
+  in one Project (§7.9.2).
+- **Registration opening is per-Sport and Industry-gated (Decided
+  2026-11-12).** An explicit "Open Registration" toggle per Sport
+  (available once that Sport's Level 2 / Open Quota Publishes;
+  Min-enforcement / no-override unchanged), plus a separate toggle for
+  Option 2, supersedes the automatic whole-node Level 2 rollup as the
+  *opening* trigger. Option 2 has no Nomination step; its
+  Institution-mediation is a per-User-Type flag (§7.9.8).
+- **Open-event lifecycle (Decided 2026-11-12):** optional Registration
+  Deadline alongside Max Entries (close on whichever first); Selection
+  method is Manual or Random draw (Industry's choice); explicit
+  closed/full + pending-Selection states; reopen/extend pre-Selection
+  only; Reserve promotion stays manual with a withdrawal-reopens-slot
+  affordance; Selection-outcome notifications via base Notifications;
+  Team-under-Open is a captain-led "My Teams" persistent-entity path only,
+  no free-agent path (Decided 2026-11-13, supersedes 2026-11-12's "both
+  paths" resolution — §7.9.7).
 
 ---
 
@@ -1495,10 +1839,22 @@ Tasks · Notifications · Audit · Module assignment
 (Sport-scoped Joining Forms + Project-wide Mode of Registration), Quota
 Setup (Eligibility → Level 1 → Level 2, plus Open Quota for Open
 Projects), and Registration & Nomination (contingent Registration,
-Individual-only Nomination, Registration Status Dashboard). *Placed in
-Phase 1 as the source ideation consistently calls it "v1" but never named
-a phase number — confirm.* The Master Admin Sports Library authoring
-surface itself is a separate build, out of Flow Builder scope (§7.9.1).
+Individual-only Nomination, Registration Status Dashboard). Also included
+(Decided 2026-11-12): the **Option 1 (Sports-Based) / Option 2
+(Non-sport) Registration Setup split** (§7.9.2), the **per-Sport
+Industry "Open Registration" toggle** replacing the automatic whole-node
+rollup as the opening trigger (§7.9.8), and the **Open-event lifecycle**
+(deadline, Manual/Random-draw Selection, pending/closed states,
+pre-Selection reopen, manual Reserve promotion with slot-reopen,
+Selection-outcome notifications — §7.9.7), and (Decided 2026-11-13,
+supersedes 2026-11-12's "both paths" resolution) **Team-under-Open as a
+persistent "My Teams" entity** — captain-led only, free-agent path
+dropped, Quota Setup collapsed to three fields (Max Teams that can apply,
+Max Playing Team, Max/Min Reserve per team) — §7.9.7.
+*Placed in Phase 1 as the source ideation consistently calls it "v1" but
+never named a phase number — confirm.* The Master Admin Sports Library
+authoring surface itself is a separate build, out of Flow Builder scope
+(§7.9.1).
 
 ### Phase 1.5
 
@@ -1527,6 +1883,22 @@ Institution; co-member visibility default-private with per-roster
 creator opt-in; orphan ownership escalates Individual → Institution →
 Industry. Modules reference a roster by `roster_id`. Flow Builder
 materialisation and AMS/TMS consumption are Phase 2 (below).
+
+**Project Creation & Profile batch — In Development (started 2026-10-23;
+all envs incl. Goa & Meghalaya prod):** four finalized change requests
+now in active development:
+
+1. **Project Type "Infrastructure"** (§7.1.1) — new Event-mode-only
+   Project Type value; label-only, extensible enum.
+2. **Structured Geographical Scope** (§7.1.2) — Phase A (Global/
+   Continental/Country/State, ISO 3166-1/-2, searchable cascade) in
+   development; forward-compatible `district` table ships unpopulated.
+   **Phase B (District, India-first via LGD) is planned but not yet
+   scheduled — pending prioritization.**
+3. **Banner → multi-image carousel** (§7.1.3) — min 1 / max 5, JPG/PNG,
+   2 MB each, slot #1 = cover, auto-scroll on Project Details at 2+.
+4. **Individual Profile Bio** (§6.1) — optional 500-char plain-text field
+   on Edit Profile, piggybacked visibility, no new permission.
 
 ### Phase 2
 
@@ -1580,7 +1952,7 @@ cross-Project performance history for Individuals (§9)
 | **Project Progress** | A backend-computed, read-only percentage per Project, `(Completed Tasks / Total Tasks) × 100`, counting Task Board Tasks (Phase 1.5, §7.5). Completed = status Completed; Total = all Tasks except status Cancelled (Reopen counts toward Total, not Completed). New Project = 0%; rounded to nearest integer; never manually set. Some UI copy calls Tasks "Tickets" — Task is canonical (§13). Replaces the retired Phase 1 FA-based progress model. |
 | **Roster** | A durable, Project-level, cross-module-shareable group of Individual members — not Functional-Area-scoped, optionally tagged with a Sport/Discipline — created/owned by an Industry, FA-scoped Institution, or permitted Individual, and referenced by modules via `roster_id` rather than copied (base-platform, Phase 1.5, §8.6). Distinct from a Flow Builder **Team** instance (role-slot structure, §7.9.8) or **Nomination** Main/Reserve zone, which may materialise into a Roster in Phase 2 but aren't Rosters themselves until then; also distinct from **Contingent**, which names the registering Institution, not a group of people. |
 | **Roster Management** | The Project-level page (between Task Board and User Management) where Rosters are created, edited, and managed; paired with the Individual-workspace **My Rosters** page (§8.6). |
-| **Flow Builder** | The Industry's Project-configuration tool, with two tabs: Hierarchy Setup and Registration & Quota Setup. The latter has four fixed nodes (Sports Setup → Registration Setup → Quota Setup → Registration & Nomination), each Pending/Configured/Published (§7.9). |
+| **Flow Builder** | The Industry's Project-configuration tool, with two tabs: Hierarchy Setup (§7.9.0 — a Command-only, node-based canvas for FA/Institution/Individual participation structure) and Registration & Quota Setup. The latter has four fixed nodes (Sports Setup → Registration Setup → Quota Setup → Registration & Nomination), each Pending/Configured/Published (§7.9). |
 | **Discipline** | The leaf of the Master-Admin-owned sports taxonomy (Sport → Discipline; e.g. "Cricket Mens Senior"). Carries Gender, Type (Individual/Double/Team), a fixed playing-member count, and Eligibility criteria. Replaces the older "Event" term throughout Flow Builder (§7.9.1). |
 | **Sports Library** | The Master-Admin-owned catalog of Sports and Disciplines (system-seeded, extendable); a subset is assigned per Industry ("My Sports Library"). Its authoring surface is out of Flow Builder scope (§7.9.1). |
 | **Sports Setup** | The enable-only Flow Builder node where an Industry toggles which assigned Disciplines are active for a Project — no authoring (§7.9.1). |
@@ -1591,7 +1963,9 @@ cross-Project performance history for Individuals (§9)
 | **Open Quota** | The quota shape used when a Project is Open: a Max Entries registration cap (Self-Register hard-blocks) that is deliberately oversubscribed above a Selection target; no Level 2 (§7.9.7). |
 | **Self-Register** | An Open-mode registration method where an Individual submits the Joining Form directly, with no Institution action or approval (§7.9.3, §7.9.8). |
 | **Registration & Nomination** | The final Flow Builder node: a contingent Institution registers users against its Level 2 allocation, then (Individual-only) nominates them into Discipline Main/Reserve zones; Team fills role-slots at Registration and skips Nomination (§7.9.8). |
-| **Selection** | The Open-mode equivalent of Nomination: run once on the flat self-registered pool by Industry or a permitted Institution, reusing Nomination's Main/Reserve mechanic; no per-Institution split (§7.9.7). |
+| **Selection** | The Open-mode equivalent of Nomination: run once on the flat self-registered pool by Industry or a permitted Institution, filling Main/Reserve zones against the Selection target; no per-Institution split. Method is **Manual** (drag-and-drop) or **Random draw** (auto-populates the same zones), Industry's choice per instance (§7.9.7). |
+| **Option 1 / Option 2 (Registration Setup)** | The two parallel, coexisting Registration Setup branches (§7.9.2). **Option 1 — Sports-Based:** Sport-scoped Joining Forms (`Sport → User Type → Sub-Type → Form`) with MA-locked eligibility; governed by the Open/Closed Mode of Registration and quota. **Option 2 — Non-sport:** User-Type-keyed forms with no Sport axis and no eligibility section (Official, Support Staff, Volunteer, Media, Sponsor, etc.), quota-exempt in v1, opened by its own toggle and with no Nomination step. |
+| **My Teams** | A persistent, ATOM-wide team entity (name, Sport, Gender/Age category, roster via search-and-invite), built once by an Individual and reusable across Projects/events — not a Flow Builder canvas. The sole entry mechanism for Team-under-Open: a Team Manager (the creator, no new Role/User Type) Applies as Team with a roster that must exactly match the target Discipline's Playing + Reserve total (Decided 2026-11-13, §7.9.7). |
 
 ---
 

@@ -54,29 +54,79 @@ completeness since other modules will care about it.
   and Individuals are attached to the Project and how.
 - **Node types:** FA, Institution, Individual. **FA is a first-class
   canvas node** (an FA Head plus linked Institutions) — the FA grant is
-  represented directly, not implied. **FA can parent both Institution and
-  Individual nodes**; Institution → Institution nesting is capped
-  separately (below). An Institution or Individual node can never parent
-  an FA node — FA is always the parent in that relationship.
-- **Sub-canvas nesting — capped at 1 level.** An Institution node may
-  open exactly one sub-canvas of its own immediate children; those
-  children cannot open a further sub-canvas of their own. Deeper
-  real-world lineages (e.g. National Federation → State → District) are
-  **not** modeled via recursive nesting — they're represented as a
-  **flat list of Institutions tagged by tier** (a `tier` attribute:
-  National / State / District / etc.), not further tree depth.
+  represented directly, not implied.
+- **Legal parent/child edges (revised 2026-10-27 — "Project Owner"
+  capability):** Project, Institution, and Individual can each parent FA,
+  Institution, or Individual as direct children. **The only restriction
+  left: FA cannot parent FA.** This supersedes the original rule (FA
+  always parent, Institution/Individual could never parent an FA) — an
+  Institution or Individual can now be positioned above one or more FAs to
+  oversee them (e.g. Project → an Individual → several FA nodes), for a
+  Project-wide or multi-FA "owner" use case. Individual is correspondingly
+  no longer always a leaf. **Permissions/RBAC for an entity in this
+  position are explicitly not yet defined** — flagged, same treatment as
+  the deferred Institution-level-roles item (D10/D11) below.
+- **Main canvas scope (updated 2026-10-26, revised 2026-10-27):** renders
+  the Project's direct children — now FA, Institution, **or** Individual
+  (previously FA only) — plus, inline, any FA's own direct children (FA is
+  **boundary-transparent**, see below). Never a non-FA grandchild inline.
+  An Institution/Individual's own children exist only inside its
+  sub-canvas; the main canvas shows just a count badge as a hint of what's
+  inside.
+- **Sub-canvas nesting — uncapped but strictly level-isolated (revises
+  the 1-level cap below — updated 2026-10-26; boundary rule refined
+  2026-10-27 for FA transparency).** A sub-canvas boundary is created only
+  by an Institution or Individual node; it may open a further sub-canvas of
+  its own children, recursively, no fixed depth limit (e.g. National
+  Federation > State > District > Club). The invariant: **a canvas renders
+  the local root's direct children, plus — for any of those children
+  that's an FA — that FA's own direct children too, inline, since FA never
+  creates a boundary of its own.** A non-FA (Institution/Individual)
+  child's own children are visible only inside *that* child's own
+  sub-canvas, never flattened or shown on an ancestor canvas. Enforced via
+  connection handles: the current canvas's local root has an outgoing
+  handle, every FA node on the canvas always has one (permanent, since FA
+  is boundary-transparent), and every other node has none — so a dropped
+  node can only attach to the root or to a visible FA, never chain onto a
+  sibling Institution/Individual. *(Superseded: the
+  original decision — D10, `2026-07-20-flow-builder-ideation-v2.md` —
+  capped nesting at exactly 1 level with deeper tiers flattened into a
+  `tier`-tagged list; the 2026-10-23 design review found the built mockup
+  didn't enforce either the old cap or the new recursive-isolation
+  invariant, tracing back to every node exposing a connection handle
+  instead of just the root.)*
+- **Status (updated 2026-10-26):** no generic multi-state badge. A
+  Commanded node that's fully Active shows no badge; the only state ever
+  surfaced is a labeled **"Details Pending"** badge (§7.7.5's Active —
+  Details Pending), shown while the Project's Dynamic Form is incomplete
+  and cleared once filled. Replaces the built mockup's "Invited" badge and
+  unlabeled color-dot system (2026-10-23 design review finding #5/#6).
 - **Authoring scope (v1):** the sub-canvas is **Industry-authored** only.
   An Institution operating its *own* sub-canvas (in its own workspace) is
   explicitly **deferred**, not v1 scope — though Flow Builder's own RBAC
   (§4) already anticipates Institution-level roles, so this may land as
   part of Flow Builder's RBAC work rather than a separate later phase.
-- **Role placement:** an Individual's Role can live in the invite modal,
+- **Role placement:** an Individual's Role can live in the Command modal,
   not necessarily on the node face — a UI-completeness detail, not a
   structural gap.
+- **Join method (updated 2026-10-23) — Command only, no in-canvas
+  Invite.** Hierarchy Builder places Institutions/Individuals via
+  **Command** (§7.7.5) exclusively; there is no Invite action on this
+  canvas. Apply and Invite are handled by User Management's own
+  conventional table + button UI, tracked on the Requests & Invitations
+  page (§7.7/§15) — Hierarchy Builder only consumes the result (an
+  entity already present on ATOM) and places it structurally. Since
+  Command has no accept/reject step, a node placed here is never in an
+  "Invited"/pending-join limbo — it's **Active** or **Active — Details
+  Pending** from the moment of Command, so the "parent never joins"
+  failure mode doesn't arise inside this canvas. **Consequence:** a
+  genuinely new (not-yet-on-ATOM) person/org cannot be added from
+  Hierarchy Builder directly — it must be onboarded via User
+  Management's Invite flow first (which supports "New" via email), then
+  Commanded into the Project's Hierarchy.
 - **Forced/derived constraints (not open choices):** the canvas must
-  represent **apply-path** joiners (people who joined by applying, not
-  just those invited) as well as invitees; it must support **Command**
-  (a non-rejectable assignment mechanism) as a representable action.
+  represent **apply-path** joiners (people who joined by applying via
+  User Management) alongside Command-placed ones.
 
 ---
 
