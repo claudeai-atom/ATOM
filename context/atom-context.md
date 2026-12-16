@@ -507,16 +507,90 @@ page/role access**, not a new permission:
 ### 7.6 User Types & Dynamic Forms
 
 - **User Types are drawn from a system-defined library** — the Industry
-  *enables* them per Project (via Flow Builder's Registration Setup,
-  §7.9.2), it does not author brand-new User Types. **Sub-Types**,
-  **Joining Forms**, and validation rules are **project-specific**, never
-  global.
+  *enables* them per Project, it does not author brand-new User Types.
+  **Sub-Types**, **Joining Forms**, and validation rules are
+  **project-specific**, never global.
 - Different Projects may require entirely different onboarding fields for
   what is nominally the same User Type.
-- In Flow Builder, Joining Forms are scoped to **Sport × User
-  Type/Sub-Type** (§7.9.2); Master-Admin eligibility fields auto-lock on
-  the form; validation is minimal-only for v1 (required + type
-  constraint).
+
+**The library — 8 system-defined top-level User Types (structural list
+confirmed 2026-12-02).** The platform-wide library the Industry enables
+from is: **Athlete · Support Staff · Official · Operations &
+Administration · Media · Volunteer · Sponsor / Commercial Partner ·
+Delegation.** Each Type carries library Sub-Types and/or project-specific
+Sub-Types:
+
+- **Support Staff** library Sub-Types: Coach, Physiotherapist, Team Doctor,
+  Nutritionist, Masseur, Team Manager (Sport/Discipline-attached). **Coach
+  is a Support Staff Sub-Type, not a top-level User Type** — project labels
+  like "Senior/Assistant Coach" are project-specific refinements under it,
+  not library entries.
+- **Operations & Administration** library Sub-Types: Administrator,
+  Accommodation Manager (both already live in production), and Interpreter
+  (tentative placement).
+- **Delegation** library Sub-Types: Chef de Mission, Deputy Chef de
+  Mission, Team Attaché / Liaison Officer. Delegation is **project-scoped /
+  whole-delegation, never Sport-attached** — structurally distinct from
+  Support Staff.
+- Athlete, Official, Media, Volunteer, and Sponsor / Commercial Partner
+  have **project-specific Sub-Types only** (no predefined library set).
+- **Guardian is NOT a User Type or Sub-Type** — it is a
+  relationship/safeguarding concept (parent/escort of a minor Athlete),
+  parked against §8.6 safeguarding, never added to this library.
+
+This checkpoint locks **only the structural list**. **Which Types/Sub-Types
+are quota-bearing vs. quota-exempt is a separate, later decision** (not yet
+made for Coach, Official, or the Delegation Type). Full list, reasoning,
+and the four carried-forward open items (Official's quota inconsistency,
+Interpreter's home, Attaché/Liaison split, Admin/Accommodation-Manager
+migration) are in
+`ideation/2026-12-02-atom-user-type-library.md`.
+
+**Enablement and authoring both live in Flow Builder (Decided 2026-12-12
+— reverses the 2026-12-02 split below).** All 8 Types — sport and
+non-sport alike — are enabled once, project-wide, in Flow Builder's new
+**User Type Setup** node (§7.9.10 — runs first in sequence despite the
+section number; see the numbering note in §7.9). Authoring the Joining
+Form then happens entirely inside Flow Builder's Registration Setup
+(§7.9.2):
+
+- **Sport-bound Types** (Athlete, Support Staff, Official) are authored
+  inside the `Sport → User Type/Sub-Type → Joining Form` tree. Joining
+  Forms are scoped to **Sport × User Type/Sub-Type**; Master-Admin
+  eligibility fields auto-lock on the form; validation is minimal-only
+  for v1 (required + type constraint). These Types flow downstream into
+  Quota Setup and Registration & Nomination.
+- **Non-sport Types** (Operations & Administration, Media, Volunteer,
+  Sponsor/Commercial Partner, Delegation) are authored in the same
+  Registration Setup node, via its parallel non-sport branch — no Sport
+  parent, no MA-locked eligibility section, Industry palette only. They
+  never touch quota or Nomination.
+
+The Project page's User Management → Individual → **"Manage
+Registration"** button (§7.7.7) still exists for discoverability, but no
+longer opens its own authoring screen — it **deep-links into Flow
+Builder's Registration Setup**, scoped to non-sport Types. One real
+authoring surface, two entry points.
+
+**Reverses the 2026-12-02 "two authoring surfaces" model** (sport
+participants in Flow Builder, non-participants on a standalone "Manage
+Registration" screen), which itself had reversed the original 2026-11-12
+"Option 1/Option 2 inside Flow Builder" model. This is the third flip on
+the same underlying question (2026-12-02, 2026-11-30, 2026-12-12) —
+Abhijeet's final call keeps non-sport authoring inside Flow Builder
+rather than building it out as a separate User-Management-based surface.
+See `ideation/atom-flow-builder-user-type-setup.md` §9.
+
+**Superseded 2026-12-12 — the "which side" question this paragraph
+tracked no longer applies.** Coach's and Official's quota status was
+previously unresolved because quota-bearing/exempt determined *which
+surface* authored them (Flow Builder vs. the standalone Manage
+Registration screen). That's moot now: both are Sport-bound Types
+authored in Registration Setup's sport-bound branch regardless of quota
+status, and **Quota Bound is an explicit per-`Sport × User Type/Sub-Type`
+Industry toggle** (§7.9.2), not a fixed system-wide assignment — so
+Official's (and Coach's) previously-inconsistent quota status is resolved
+structurally: Industry decides per Sport, no default needed either way.
 
 ### 7.7 Project Joining Flow
 
@@ -535,31 +609,76 @@ be the one joining.
 1. From the Individual workspace, explore Industries and their
    Projects.
 2. Review a Project and apply to it.
-3. Applying requires selecting a **User Type** (Athlete, Coach, Support
-   Staff, etc. — defined per-Project, see [§7.6](#76-user-types--dynamic-forms)).
+3. Applying requires selecting a **User Type** (Athlete, Support Staff,
+   Official, etc. — one of the 8 library Types, see
+   [§7.6](#76-user-types--dynamic-forms); Coach is a Support Staff Sub-Type).
 4. Track the application's status on the **Requests & Invitations**
    page.
-5. The Industry reviews the application and accepts or rejects it at
-   its discretion.
+5. The Industry reviews the application and, if accepting, selects the
+   **Role** that will govern the Individual's permissions and sets a
+   **mandatory Functional Area Scope** for them, then accepts (or rejects
+   at its discretion). Role and Functional Area Scope are both set at
+   acceptance here — the apply form (step 3) only captured User Type, so
+   these are the same two fields the Industry sets on the invite path
+   (§7.7.2). Functional Area Scope follows the same Case A / Case B rules
+   as §7.7.2: a **mandatory multi-select** when the accepted Individual is
+   attached directly under the Industry (Case A), or **read-only and
+   live-derived** from the parent Institution's assigned Functional
+   Area(s) when the Industry places the accepted applicant under an
+   Institution (Case B).
 
 #### 7.7.2 Individual — Way 2: Industry Invites
 
 1. On the Project, the Industry clicks **Invite** for an Individual.
 2. The Industry selects a **User Type** and a **Role** for the invite.
    These are two distinct axes:
-   - **User Type** — functional classification (Athlete, Coach,
-     Support Staff, etc.), same concept as in the Apply path.
+   - **User Type** — functional classification (Athlete, Support Staff,
+     Official, etc.; Coach is a Support Staff Sub-Type), same concept as in
+     the Apply path.
    - **Role** — maps to permissions on the ATOM Project; this is what
      actually governs what the invitee can do once inside.
-3. The Industry marks the invitee as **New** (not yet registered on
+3. The Industry may optionally **place the Individual under an
+   Institution** already on the Project (the `Individual → Institution →
+   Industry` participation path, §5.5). Left unset, the Individual is
+   attached to the Project directly under the Industry.
+4. The Industry sets the invitee's **Functional Area Scope** — a
+   **mandatory** mapping of the Individual to one or more of the Project's
+   Functional Areas. Scope is a membership/isolation mapping, **not** a
+   second permission axis: the Role (step 2) stays the single, global
+   capability set, and Functional Area Scope only determines *which*
+   Functional Area(s) that one Role's capabilities apply within (§10
+   Functional Area isolation — the same isolation layer already used to
+   scope what Institutions can see and act on). It introduces no per-FA
+   role variation. Its behavior depends on step 3:
+   - **Case A — no Institution (direct under Industry):** a **mandatory
+     multi-select** Functional Area picker; the Industry chooses one or
+     more of the Project's Functional Areas explicitly.
+   - **Case B — placed under an Institution:** Functional Area Scope is
+     **read-only and not independently selectable** — it is derived from
+     the Functional Area(s) the parent Institution is currently assigned.
+     It is **live-derived, not a stored snapshot**: if the Institution's
+     FA assignment later changes, the Individual's effective Scope changes
+     with it automatically, and no copy of the FA set is stored on the
+     Individual record. An Institution participates in a Project only via
+     a Functional Area grant (§7.7.3, §11), so a parent Institution on the
+     Project always has at least one assigned Functional Area — a zero-FA
+     parent cannot occur.
+5. The Industry marks the invitee as **New** (not yet registered on
    ATOM) or **Existing**.
-4. The invitation is sent to the invitee's email.
-5. **New**: the individual registers on ATOM first (§5.1), then
+6. The invitation is sent to the invitee's email.
+7. **New**: the individual registers on ATOM first (§5.1), then
    reviews and accepts/rejects the invite. **Existing**: the
    individual reviews and accepts/rejects the invite directly.
 
 The Industry may also set an optional **Expires on** deadline on the
 invite, after which it can no longer be accepted (§7.7.6).
+
+**Migration (new-only, grandfathered).** The mandatory Functional Area
+Scope applies only to invites and accepts created **after** this ships.
+Individuals invited or accepted before it are grandfathered — they keep
+their current project-wide access with **no** Functional Area Scope, no
+forced backfill, and no migration flow, following the same legacy-default
+convention as a blank **Expires on** (§7.7.6).
 
 #### 7.7.3 Institution — Same Two Ways, Different Grant
 
@@ -578,6 +697,20 @@ invite too, on the Institution-workspace send form.
 there is no finer-grained role within the FA yet. **Later phases:**
 Institutions will also get Roles scoped within their assigned FA(s),
 mirroring the Role concept Individuals already have.
+
+**Individual Functional Area Scope (Phase 1.5) is a distinct, adjacent
+change — not this Phase 2 item.** The mandatory **Functional Area Scope**
+added to the Individual invite/accept flow (§7.7.1, §7.7.2) is the
+*sibling* and *precursor* of the Phase 2 "Institution Roles scoped within
+assigned FAs" item above: it plugs Individuals into the same Functional
+Area isolation layer (§10) that already scopes Institutions, but it does
+**not** itself introduce per-FA role variation. An Individual's Role stays
+a single, global capability set; Scope only narrows *which* Functional
+Area(s) that one Role acts within. When an Individual is placed under an
+Institution (§7.7.2 Case B), the Individual's Scope is read-only and
+live-derived from that Institution's current FA assignment, so it moves in
+lockstep with the parent without waiting on the Phase 2 FA-scoped-roles
+work.
 
 #### 7.7.4 Industry Cannot Join
 
@@ -775,6 +908,60 @@ Requests (§7.7.1) — whether an application should carry a deadline the
 Industry must act within is explicitly deferred to a future ideation,
 neither adopted nor rejected here.
 
+#### 7.7.7 "Manage Registration" (User Management → Individual) — deep-link into Flow Builder
+
+**Superseded 2026-12-12 — no longer a standalone authoring surface.** The
+Project page's **User Management → Individual** tab keeps a **"Manage
+Registration"** button for discoverability (staff managing day-to-day
+registration naturally look here first), but it no longer opens its own
+authoring screen. Clicking it **deep-links into Flow Builder's
+Registration Setup (§7.9.2)**, scoped/filtered to non-sport Types. All
+enabling and authoring for non-sport Types now happens there — see §7.6
+and §7.9.2. One real surface, two entry points.
+
+This reverses the 2026-12-02 design below, which had built "User Types &
+Forms" as its own drawer/page on this tab (itself reversing the original
+2026-11-12 "Option 2 inside Flow Builder" model). Third flip on the same
+question — see `ideation/atom-flow-builder-user-type-setup.md` §9 for the
+full history and reasoning.
+
+**Individual tab toolbar — two dropdown buttons, structure unchanged.**
+The Individual tab's toolbar still consolidates into **two buttons, each
+opening a dropdown of exactly two related actions** — replacing the
+former standalone `+ Invite`, `Command`, and `Join Requests & Invites`
+buttons:
+
+1. **"Manage Registration"** — the parent button grouping the two
+   registration-related actions. Its dropdown has exactly two options:
+   - **"User Types & Forms"** — now a **deep-link into Flow Builder's
+     Registration Setup** (non-sport-scoped), not its own drawer.
+   - **"Join Request & Invites"** — the existing surface tracking incoming
+     applications/invitations, unchanged, still nested here.
+2. **"Add Individual"** — the parent button grouping the two ways to add a
+   person, per the §7.7.5 solicited-vs-unconditional distinction. Its
+   dropdown has exactly two options:
+   - **"Invite"** — the existing Invite flow (§7.7.2), previously the
+     standalone `+ Invite` button.
+   - **"Command"** — the existing Command flow (§7.7.5), previously the
+     standalone `Command` button.
+
+Each of the four dropdown options still carries a **short inline
+description line** explaining what it does to the Industry user. **Exact
+copy is not yet written — flagged open (backlog).**
+
+**No quota, no Nomination for non-sport Types** — unchanged in substance,
+just relocated: see §7.9.2's non-sport branch for the authoring mechanics
+(Publish gate, per-User-Type Open Registration toggle, Industry-palette-
+only fields, no MA-locked eligibility). The optional future Max/Min
+headcount cap at Project granularity per non-sport User Type (flagged,
+backlog) now attaches wherever §7.9.2's non-sport branch is defined, not
+to this button.
+
+**Helper text is still a requirement, not a nice-to-have** (exact
+copy/placement not yet designed — backlog): Flow Builder's Registration
+Setup node should note that non-sport Types can also be reached via this
+"Manage Registration" shortcut, and vice versa.
+
 ### 7.8 Module-Surfaced Services (Later-Phase Participant View)
 
 **Current/Phase 1 behavior:** a joined Individual or Institution sees
@@ -804,12 +991,20 @@ still work exactly as described in §7.7.
 
 Flow Builder is the Industry's Project-configuration tool. It has two
 top-level tabs: **Hierarchy Setup** (§7.9.0, below) and **Registration &
-Quota Setup**. The latter contains **four fixed, system-defined nodes**
+Quota Setup**. The latter contains **five fixed, system-defined nodes**
 run in order (users cannot add, delete, or reorder them):
 
 ```
-Sports Setup → Registration Setup → Quota Setup → Registration & Nomination
+User Type Setup → Sports Setup → Registration Setup → Quota Setup → Registration & Nomination
 ```
+
+**Numbering note:** User Type Setup was added 2026-12-12, after Sports
+Setup through Registration & Nomination were already numbered §7.9.1–
+§7.9.9. To avoid renumbering ~60 existing cross-references throughout
+this document, it is documented at **§7.9.10**, out of numeric order —
+the diagram above, not the section number, is the authoritative run
+order. A future cleanup pass may renumber all of §7.9.x sequentially;
+flagged in the backlog, not done here.
 
 Each node has three states: **Pending → Configured → Published**. A
 node's published output is the input to the next. Configure and Publish
@@ -956,8 +1151,16 @@ itself; the final state is enable-only over a Master-Admin-owned catalog.
 
 #### 7.9.2 Registration Setup
 
-Registration Setup defines who can join and what they must submit. Its
-tree carries a **Sport axis**:
+Registration Setup defines who can join and what they must submit. It
+consumes the catalogue of Types/Sub-Types that **User Type Setup**
+(§7.9.10, runs first) already enabled — it does not enable Types fresh
+itself. It has **two branches** (Decided 2026-12-12 — reinstates, under a
+single node, what was briefly relocated out of Flow Builder on
+2026-12-02; see §7.6, §9 of
+`ideation/atom-flow-builder-user-type-setup.md`):
+
+**Sport-bound branch** — for Athlete, Support Staff, Official, carries a
+**Sport axis**:
 
 ```
 Sport → User Type → Sub-Type → Joining Form
@@ -965,9 +1168,6 @@ Sport → User Type → Sub-Type → Joining Form
 
 (A User Type with no Sub-Type attaches its Joining Form directly.)
 
-- **User Types** are drawn from a **system-defined library** — the
-  Industry enables them (drag/toggle), it cannot author brand-new User
-  Types. **Sub-Types** are project-specific (select existing or create).
 - **Granularity is Sport, not Discipline.** One Joining Form exists per
   **Sport × User Type/Sub-Type**. The same Sub-Type reused under two
   Sports (e.g. "Athlete" under Swimming and Boxing) needs **two separate
@@ -985,41 +1185,60 @@ Sport → User Type → Sub-Type → Joining Form
 - **Validation is minimal-only for v1** — required + type constraint only
   (no regex / min-max / uniqueness). *Accepted v1 risk:* Nomination's
   "Search Existing User" cannot rely on form-enforced dedup.
+- Flows downstream into Quota Setup and Registration & Nomination. Each
+  `Sport × User Type/Sub-Type` entry carries its own **Quota Bound**
+  toggle (Yes/No) — decided here, per Sport, not project-wide in User
+  Type Setup, because the same Sub-Type (e.g. "Referee") can legitimately
+  need quota for one Sport and not another in the same Project. Quota
+  Bound = No skips both Quota Setup and Registration & Nomination
+  entirely for that entry — straight from Joining Form to roster, no
+  quota check, no Nomination step. This resolves the previously-open
+  question of Official's inconsistent quota status (§7.6) as an explicit
+  per-Project, per-Sport Industry decision rather than one fixed
+  system-wide answer, and turns "Coach/Official skip Nomination" into a
+  clean binary instead of a special case.
+
+**Non-sport branch** — for Operations & Administration, Media, Volunteer,
+Sponsor/Commercial Partner, Delegation, **no Sport axis**:
+
+```
+User Type → Sub-Type → Joining Form
+```
+
+- Build the form with the Industry's **own field palette only** — **no
+  MA-locked eligibility section**, since there is no Sport/Discipline to
+  derive criteria from.
+- Separate per-User-Type **"Open Registration" toggle** for self-serve
+  Apply (§7.7.1), independent of Invite (§7.7.2, which keeps working
+  regardless of the toggle).
+- **No quota, no Nomination** — quota-exempt; form submission is the end
+  of the flow. (An optional future Max/Min headcount cap at Project
+  granularity per non-sport User Type is flagged, backlog, not built.)
+- Reachable either directly in Flow Builder, or via the Project page's
+  User Management → Individual → **"Manage Registration"** button
+  (§7.7.7), which deep-links here scoped to this branch.
 
 Canvas: a **3-pane** rail + panel + drawer — Sports rail (auto-populated
-from Sports Setup, no manual add step) + per-Sport User Type/Sub-Type
-panel + an on-demand, expandable Form Builder drawer with a distinct
-"Locked — set by Master Admin" section for that Sport's eligibility
-fields. (A free-form drag-to-connect canvas was considered and
-rejected.) Publish is **node-wide**; per-Sport Publish gating was
-considered and deferred (backlog).
+from Sports Setup, no manual add step; the non-sport branch sits outside
+this rail, with its own entry) + User Type/Sub-Type panel + an on-demand,
+expandable Form Builder drawer, with a "Locked — set by Master Admin"
+eligibility section shown only on the sport-bound branch. (A free-form
+drag-to-connect canvas was considered and rejected.) Publish is
+**node-wide**; per-Sport Publish gating was considered and deferred
+(backlog).
 
-**Registration tracks — Option 1 (Sports-Based) vs. Option 2 (Non-sport)
-(Decided 2026-11-12).** Opening Registration Setup presents **two parallel
-branches that coexist in the same node and Project** (not an exclusive
-fork):
-
-- **Option 1 — Sports-Based Registration.** The Sport-scoped tree above
-  (`Sport → User Type → Sub-Type → Joining Form`), unchanged — the
-  MA-locked eligibility section plus the Industry palette.
-- **Option 2 — Non-sport Registration.** A parallel tree keyed on **User
-  Type → Sub-Type → Joining Form with no Sport axis**, for roles that
-  belong to no Discipline (Official, Support Staff, Volunteer, Media,
-  Sponsor, etc. — the User-Type-library entries that previously had no
-  valid home under the Sport-forced tree). Because there is no Sport,
-  there is **no Discipline eligibility to capture — no locked Master-Admin
-  section, Industry palette only.** An Industry can build Athlete/Coach
-  forms under Option 1 *and* Volunteer/Official forms under Option 2 in
-  the same Project, same node, same Publish gate.
-
-**Option 2 is quota-exempt for v1** — anyone who completes the form is in;
-no ceiling, and no Quota Setup entry (§7.9.5) is required or possible for
-an Option 2 User Type. (An *optional* Max/Min cap at **Project
-granularity** per Option-2 User Type is a flagged future addition — the
-quota entry shape already supports Project granularity, §7.9.5, so the
-gap is only a non-Sport entry point into it; not built — backlog.) This is
-the parallel non-sport-track pattern used by SportsEngine/TeamSnap; a
-"General pseudo-Sport bucket" alternative was considered and rejected.
+**History, for context — do not reuse this terminology.** The 2026-11-12
+model called these two branches "Option 1 (Sports-Based)" and "Option 2
+(Non-sport)," both inside this node. On 2026-12-02 Option 2 was removed
+entirely and relocated to a standalone "Manage Registration" screen
+(§7.7.7), reasoning that Flow Builder's downstream nodes (Quota Setup,
+Registration & Nomination) are structurally for people who play the
+competition and a non-participant used only 1 of then-4 nodes. On
+2026-12-12 that relocation was itself reversed — see §7.6 — putting the
+non-sport branch back here, inside Flow Builder, while keeping "Manage
+Registration" as a discoverable deep-link rather than its own surface.
+The "Option 1 / Option 2" labels stay retired; call them the sport-bound
+and non-sport branches.
 
 #### 7.9.3 Mode of Registration (Open vs Closed)
 
@@ -1040,10 +1259,16 @@ Project, **not** per Sport, per User Type, or per Discipline. Default
 An earlier design placed this per-leaf; it is now a single Project-wide
 switch.
 
-**Scope (Decided 2026-11-12):** the Open/Closed toggle governs **Option 1
-(Sports-Based) registration only** (§7.9.2). **Option 2 (Non-sport)
-registration is a separate, always-available, quota-exempt path untouched
-by this toggle** — it is neither Open nor Closed in these terms.
+**Scope:** the Open/Closed toggle governs **sport-bound registration
+only** — the Sport-scoped branch of this node (§7.9.2). The non-sport
+branch is not governed by this toggle at all: it is a separate,
+always-available, quota-exempt path with its own per-User-Type Open
+Registration toggle, authored in the same node (§7.9.2's non-sport
+branch) or via the "Manage Registration" deep-link (§7.7.7). *(As of
+2026-12-12 both branches live inside this node again — see §7.9.2's
+history note. The toggle's scope to the sport-bound branch only is
+unchanged throughout every revision of where the non-sport branch itself
+lived.)*
 
 #### 7.9.4 Quota Setup — Eligibility (stage 1)
 
@@ -1238,7 +1463,7 @@ Registration no longer opens automatically for the whole node the moment
 Level 2 fully rolls up. Instead each Sport gets an explicit,
 manually-flipped Industry **"Open Registration"** toggle:
 
-- **Per Sport (Option 1, §7.9.2).** The toggle becomes available only once
+- **Per Sport (sport participants, §7.9.2).** The toggle becomes available only once
   that Sport's own quota math is genuinely ready — its **Level 2
   Published** (Closed) or its **Open Quota Published** (Open, which has no
   Level 2, §7.9.7) — and then Industry decides *when* to actually open it.
@@ -1247,13 +1472,12 @@ manually-flipped Industry **"Open Registration"** toggle:
   no-override rule (§7.9.6) is unchanged** — Level 2 still cannot Publish
   without Min genuinely met; only the *next* step is now per-Sport and
   Industry-gated rather than an automatic whole-node rollup.
-- **Separately, Option 2 (Non-sport, §7.9.2).** Its own toggle,
-  independent of every Sport, requiring only Option 2's own Registration
-  Setup forms to be Published (quota-exempt). **Option 2 has no Nomination
-  step** — form submission is the end (no Discipline to nominate into).
-  Whether an Option-2 User Type registers through an assigned Institution
-  or directly is a **per-User-Type flag** set at Registration Setup, not
-  one global rule.
+- **Non-sport registration is not part of this node.** The non-sport
+  branch (authored in Registration Setup, §7.9.2 — reachable directly or
+  via the "Manage Registration" deep-link, §7.7.7) carries its own
+  per-User-Type Open Registration toggle (self-serve Apply independent of
+  Invite); form submission is the end of the flow, with no Discipline to
+  nominate into, no Institution contingent, no Level 2.
 
 **Registration** — the contingent onboards users against its Level 2
 allocation:
@@ -1328,6 +1552,440 @@ see the Institution column and unrestricted rows; a contingent
 Institution sees the same table with the Institution column dropped and
 rows pre-filtered to its own people — still spanning **all** its sports
 at once, not one sport at a time.
+
+#### 7.9.10 User Type Setup (Added 2026-12-12 — runs first; see the numbering note at the top of §7.9)
+
+Flow Builder's **first** node — the Industry sets this immediately after
+Project creation, before Sports Setup. It answers *which of the 8 library
+User Types does this Project use, and at what granularity*, a
+project-wide question Registration Setup (§7.9.2) previously had no
+upstream step for (Sports Setup already had the equivalent upfront
+enable-only pattern for Disciplines, §7.9.1; User Types had none).
+
+**Two functions, project-wide, not per Sport:**
+
+1. **Enable User Types** from the 8-Type library (§7.6) — enable-only,
+   same interaction pattern as Sports Setup (§7.9.1).
+2. **Registration Type**, per enabled Type: **User Type level** or
+   **Sub-Type level**. Decides whether Registration Setup's downstream
+   tree (§7.9.2) stops at the User Type leaf or drills into Sub-Type for
+   that Type, for every Sport that later uses it.
+   - **User Type level** → nothing further to configure; no Sub-Type step
+     is shown for that Type **anywhere** — not just here. Quota Setup's
+     Team role-slot breakdown (§7.9.5) and the Registration Status
+     Dashboard's User Type/Sub-Type column (§7.9.9) both lose Sub-Type
+     granularity for that Type too (e.g. a Team Discipline under a User
+     Type-level Athlete gets a flat headcount, not a position-tagged
+     breakdown like 5 Batsman/4 Bowler). Accepted cost, no per-node
+     escape hatch — kept consistent system-wide rather than carved out
+     for Quota Setup specifically.
+   - **Sub-Type level** → Industry enables from the Type's library
+     Sub-Types where one exists (Support Staff: Coach/Physiotherapist/
+     Team Doctor/Nutritionist/Masseur/Team Manager; Operations &
+     Administration: Administrator/Accommodation Manager/Interpreter;
+     Delegation: Chef de Mission/Deputy/Team Attaché-Liaison), or creates
+     custom Sub-Types for Types with no library set (Athlete, Official,
+     Media, Volunteer, Sponsor/Commercial Partner).
+
+**Not controls on this node — fixed/inherited instead:**
+
+- **Participation Type** (Participant/Non-participant) is not
+  Industry-togglable — fixed by the library (Athlete is the only
+  Participant Type; every other Type is Non-participant).
+- **Sport Association** (Sport-based/Non-sport-based) is not
+  Industry-togglable — fixed from the backend, inherited by every
+  Sub-Type from its parent Type (Athlete/Support Staff/Official always
+  Sport-based; the other five always Non-sport-based). A free toggle here
+  would let Industry route a non-sport Type into Flow Builder's
+  Sport-scoped tree, reopening the question settled in §7.9.2's history.
+- **Quota Bound** (quota-bearing vs. exempt) is decided in **Registration
+  Setup (§7.9.2)**, per `Sport × User Type/Sub-Type` entry, not here —
+  this node runs before Sports Setup and has no Sport context to decide
+  it at, and the same Sub-Type can legitimately be quota-bound for one
+  Sport and not another in the same Project.
+
+**Open item:** Interpreter's library home (tentatively Operations &
+Administration, §7.6) depends on the Sub-Type Sport-association lock
+above holding — if Interpreter is ever confirmed to need Sport attachment
+in some Projects, that lock breaks for this one case. Unresolved; not a
+blocker for this node.
+
+Canvas/screen design not yet finalized — full history, reasoning, and the
+mockup review that led to the authoring-location reversal in §7.6/§7.9.2
+are in `ideation/atom-flow-builder-user-type-setup.md`.
+
+---
+
+### 7.10 Open Events — End-to-End Flow (Admin + Participant)
+
+This section is a **consolidated, screen-level walkthrough** of Flow
+Builder for an **Open-mode Project** (Mode of Registration = Open,
+§7.9.3) — the Admin/Industry configuration sequence and the
+participant-side Roster application flow, both to field-data-point
+detail. It restates and cross-references §7.9.1–§7.9.9; it does not
+redefine them. Closed-mode Projects follow the identical six-node
+sequence minus Self-Register/Open Quota/My Rosters — see §7.9 directly.
+
+**Terminology currency note.** This section uses the **latest** locked
+Open-mode field names and mechanic, from the 2026-11-26–28 revision
+(`ideation/atom-flow-builder-quota-setup.md` §9.9): **Max
+Registrations / Max Players / Min Players** (not the earlier "Max
+Entries / Selection target"), mandatory **Opening & Closing Date** per
+entry, and a single term **Nomination** for both Closed- and Open-mode
+assignment (the earlier distinct term "Selection" is retired). §7.9.7
+and §7.9.8 above still carry the pre-revision wording in places — this
+is a known staleness, flagged in the source ideation doc as "not yet
+swept," not a second, conflicting decision. Reconcile §7.9.7/§7.9.8's
+wording to match in a future cleanup pass.
+
+#### 7.10.1 Admin/Industry flow — six steps
+
+```
+1. User Type Setup Node
+2. Sports Setup Node
+3. Registration Setup Node
+4. Quota Setup
+5. Registration & Nomination Node
+6. Registration Status Dashboard
+```
+
+The Dashboard (step 6) is a read-only view folded into the five-fixed-node
+model (§7.9's own node count), not a sixth gating node — no node waits on
+it, and it has no Pending/Configured/Published state of its own.
+
+#### 7.10.2 Step 1 — User Type Setup (§7.9.10)
+
+**Screen:** list + detail-panel pattern (Abhijeet's own mockup, noted as a
+strong candidate — canvas/screen design is **not yet finalized**, see
+§7.9.10's closing note).
+
+**Fields/actions:**
+- **Enable User Type** — toggle per Type, from the 8-Type library (§7.6):
+  Athlete, Support Staff, Official, Operations & Administration, Media,
+  Volunteer, Sponsor/Commercial Partner, Delegation. Enable-only — no
+  create-new-Type affordance.
+- **Registration Type** (per enabled Type) — **User Type level** or
+  **Sub-Type level**. Sub-Type level reveals an inline Sub-Type enable
+  list: library Sub-Types where defined (e.g. Support Staff:
+  Coach/Physiotherapist/Team Doctor/Nutritionist/Masseur/Team Manager),
+  or a **Create Sub-Type** (name-only) action for Types with no library
+  set (Athlete, Official, Media, Volunteer, Sponsor/Commercial Partner).
+  User Type level hides Sub-Type enabling entirely for that Type,
+  system-wide — no Sub-Type-tagged squad breakdown is possible downstream
+  for that Type (accepted cost, §7.9.10).
+- **Not shown as controls here** — fixed/inherited, not editable:
+  Participation Type (Athlete = Participant, all others = Non-participant)
+  and Sport Association (Athlete/Support Staff/Official = Sport-based;
+  the other five = Non-sport-based). Quota Bound also does **not** appear
+  here — it is set later, in Registration Setup (§7.10.4), per Sport.
+
+**Status model:** Pending → Configured → Published, same shape as every
+other node (§7.9).
+
+#### 7.10.3 Step 2 — Sports Setup (§7.9.1)
+
+**Screen:** left panel ("My Sports Library") + central canvas + read-only
+right configuration panel.
+
+**Left panel — My Sports Library:**
+- Scoped to only the Sports/Disciplines **Master Admin has assigned to
+  this Industry** — not the full system catalog.
+- Grouped by Sport (auto, read-only), searchable, each Discipline card
+  showing its Master-Admin-owned attributes baked in (playing-member
+  count, Type) and a per-Sport assigned/enabled counter.
+
+**Canvas action:** drag a Discipline card onto the canvas = **Enable**;
+remove = **Disable** (warns if downstream Registration/Quota data already
+exists). No "+Add Category"/"+Add Event" — nothing is authored here.
+
+**Right configuration panel (all read-only except Enable/Disable):**
+- **Sport** (parent grouping)
+- **Gender** — Men / Women / Mixed
+- **Type** — Individual / Double / Team
+- **Playing Members** — Master-Admin-fixed count (e.g. Cricket = 11)
+- **Status** — Enabled / Disabled, with the toggle action
+
+**Status model:** Pending (nothing enabled) → Configured (≥1 Discipline
+enabled) → Published (enabled set locked, available to Registration Setup
+and Quota Setup).
+
+#### 7.10.4 Step 3 — Registration Setup (§7.9.2, §7.9.3)
+
+**Screen:** 3-pane — Sports rail (auto-populated from Sports Setup, no
+manual add) + User Type/Sub-Type panel (scoped to the selected Sport,
+reusing the User Type Setup's enabled catalogue) + an on-demand,
+expandable Form Builder drawer.
+
+**Top-of-node control — Mode of Registration** (§7.9.3): a single
+Project-wide toggle, **Open** (selected for this walkthrough) or Closed.
+Open adds **Self-Register** to every sport-bound leaf and switches every
+entry's quota shape to Open Quota (§7.10.5).
+
+**Per Sport × User Type/Sub-Type leaf, two branches:**
+
+*Sport-bound branch* (Athlete, Support Staff, Official):
+- **Quota Bound** — Yes/No toggle, set **here, per Sport**, not in User
+  Type Setup (the same Sub-Type can be quota-bound for one Sport and not
+  another). No = skips Quota Setup and Registration & Nomination
+  entirely for that entry — straight to roster, no quota check, no
+  Nomination.
+- **Joining Form** (redirects to ATOM's existing Form Builder): a locked
+  "set by Master Admin" section (every Eligibility field that Sport's
+  Disciplines define — DOB for Age, Gender, Weight, any custom criterion
+  — auto-added, non-removable) + Industry's standard palette (Name,
+  Contact Number, ID/Aadhaar Number, Photo — locked set for v1) +
+  Industry custom fields.
+- **Discipline field** — auto-positioned **first** on the form, above
+  every other field (new for Open mode, §9.9/§34.5 of the ideation docs).
+  Routes the registrant into that Discipline's Open Quota pool and
+  triggers live, Discipline-conditional validation/visibility on the
+  locked eligibility fields (different Disciplines under one Sport can
+  show/hide/band different fields at fill-time, derived from Sports
+  Library data — no extra authoring).
+- Validation is **minimal-only for v1** — required + type constraint, no
+  regex/min-max/uniqueness.
+
+*Non-sport branch* (Operations & Administration, Media, Volunteer,
+Sponsor/Commercial Partner, Delegation) — no Sport axis, Industry palette
+only, no MA-locked section, own per-User-Type Open Registration toggle,
+quota-exempt, no Nomination. Not part of the Open-mode quota/Nomination
+flow this section walks — reachable here or via the "Manage Registration"
+deep-link (§7.7.7). Not detailed further in this section.
+
+**Publish:** node-wide, not per-Sport.
+
+#### 7.10.5 Step 4 — Quota Setup, Open mode (§7.9.4, §7.9.7)
+
+Three stages, equal visual weight: **Eligibility → Open Quota →
+Nomination target**. (No Level 2 — Open has no Institution to distribute
+across.)
+
+**Stage 1 — Eligibility (read-only echo, Industry authors nothing):**
+Every Open Quota entry row shows a visible Eligibility summary badge:
+- **Age** — Min/Max as of a Cutoff/Reference Date, derived from DOB (not
+  a raw Age field); both bounds optional.
+- **Gender** — read-only echo of the Discipline's own Gender attribute.
+- **Custom criteria** — Master-Admin-authored on the Discipline (e.g.
+  Weight), label + type + threshold.
+Enforcement: fully automatic, gates every registration method including
+Self-Register; fires at Registration for Team/Sport-granularity entries,
+at Nomination for Discipline-split Individual entries.
+
+**Stage 2 — Open Quota entry.** Created via "+ Add Quota," scoped
+**Discipline × User Type/Sub-Type** (not Discipline-only — a single
+Discipline can have more than one self-registering User Type, each with
+its own numbers). Fields, by Discipline Type:
+
+*Individual / Double:*
+- **Max Registrations** — the registration cap; Self-Register hard-blocks
+  on reaching it.
+- **Max Players** — the Nomination target (deliberately below Max
+  Registrations — the oversubscription is the point).
+- **Min Players** — floor; if the registered pool can't reach this once
+  registration closes, the Discipline/entry is **cancelled/merged**,
+  Industry notified, Nomination never opens for it.
+- **Opening Date** and **Closing Date** — **both mandatory**, same
+  Discipline × User Type granularity as the entry. Self-Register is
+  inaccessible before Opening Date, auto-closes at Closing Date or on
+  hitting Max Registrations, whichever fires first. No manual
+  Publish-timing step.
+- No Reserve field — the unselected remainder of the oversubscribed pool
+  already serves as the fallback/backfill source.
+
+*Team (My Rosters path, §7.10.8) — four fields, no Sub-Type role
+breakdown:*
+- **Max Registered Team** — team-denominated registration cap on
+  Apply-as-Team submissions.
+- **Max Playing Team** — the Nomination target, at team granularity.
+- **Min Playing Team** — floor; same cancel/merge-if-unmet rule as
+  Individual's Min Players, and the same range-not-exact-fill Nomination
+  Publish rule (Min ≤ selected teams ≤ Max).
+- **Reserve per team** — a single fixed number (not a range) per team;
+  added to Master Admin's fixed Playing count, forms the exact-match
+  roster size every Roster must hit before Apply as Team is accepted
+  (§7.10.8).
+
+**Publish gate:** every enabled Discipline leaf has ≥1 quota entry
+(same shape as Closed-mode Level 1).
+
+#### 7.10.6 Step 5 — Registration & Nomination, Open mode (§7.9.8)
+
+**Opening control:** per-Sport Industry **"Open Registration"** toggle,
+available once that Sport's Open Quota has Published. Opening is an
+explicit Industry action, not automatic, and is independent per Sport.
+
+**Registration (Individual/Double):** the Individual finds the Open
+leaf's Joining Form (discovery surface not yet designed) and
+**Self-Registers** directly — no Institution action. Status surfaces:
+**"Self-Register closed/full"** once Max Registrations or Closing Date
+hits; each registrant carries **"Submitted — pending Nomination"** until
+Nomination runs. Invite and Manual stay available alongside Self-Register
+(Open adds the public path, it does not remove Institution-initiated
+registration).
+
+**Nomination (Individual/Double) — screen fields:**
+- **Sport** selector
+- **User Type** selector (new for Open — a Discipline open to more than
+  one self-registering User Type at once needs this to disambiguate
+  which entry's ceiling applies)
+- **Discipline** selector
+- Filtered flat applicant pool (left) → drag onto **Main** / **Reserve**
+  zones (right), hard-blocked at that entry's Max Players (Main); no
+  separate Reserve field exists in Open mode, so "Reserve zone" here
+  reuses Closed-mode Nomination's mechanic, not a reintroduced field.
+- **Method** — **Manual** (drag-and-drop) or **Random draw**
+  (auto-populates the same zones), Industry's choice per instance.
+- **Publish** — range-valid (Min ≤ selected ≤ Max, not exact-fill-only —
+  the Open-mode loosening of Closed Nomination's exact-fill rule).
+- **Notifications** on Publish: Selected / on Reserve / not selected, to
+  every applicant.
+- Reserve promotion: a Main-zone withdrawal reopens that slot as a drag
+  target; promotion stays **manual**, no auto-advance.
+
+**Team under Open:** Nomination operates at **team granularity** (which
+Roster applications are Main vs. Reserve, not which individuals) — see
+§7.10.8 for the Roster application path that feeds this pool.
+
+#### 7.10.7 Step 6 — Registration Status Dashboard (§7.9.9)
+
+Flat, filterable table (deliberately not a Sport-first rail — its job is
+cross-sport listing), one row per **individual × Discipline**:
+
+- **Columns:** Name, User Type/Sub-Type, Sport, Discipline, Institution,
+  Status (Main/Reserve).
+- **Filters:** Sport, Discipline, User Type, Status, plus name/ID search.
+- Read-only; no node gates on it.
+- **Row scoping:** Master Admin/Industry see the Institution column and
+  every row; a contingent Institution sees the same table with the
+  Institution column dropped and rows pre-filtered to its own people —
+  still spanning all its own sports at once.
+
+#### 7.10.8 Participant flow — Create Roster → Apply as Team
+
+**Naming note, confirmed 2026-12-16.** The apply action stays **"Apply as
+Team"** — the one term the 2026-11-30 session deliberately did not rename
+to "Roster," even though the entity being created and managed is called
+**Roster** (renamed from "Team"/"My Teams" everywhere else). Both names
+are correct as written below; they are not an inconsistency.
+
+**Architectural home, still unresolved.** This Roster entity —
+persistent, Individual-account-level, created once and reusable across
+Projects/events — is **not** the same object as the Project-level **Roster
+Management** base-platform capability (§8.6). §8.6's Roster is
+Project-scoped, created per-Project, FA-less with only an optional
+Sport/Discipline tag, and has no "Apply as Team"/exact-match-roster-size
+concept at all. Where this participant-side Roster entity architecturally
+lives (its own "My Rosters" surface, as assumed below, vs. some
+convergence with §8.6) is flagged open in the source ideation doc
+(`atom-flow-builder-quota-setup.md` §9.8.5) and **not decided** — do not
+assume the two Roster concepts are the same object just because they now
+share a name.
+
+**1. Create Roster — form fields (confirmed 2026-12-16):**
+
+| Field | Type | Notes |
+|---|---|---|
+| Roster Logo | Image upload | PNG/JPEG only, max 2MB. New 2026-12-16. |
+| Roster Name | Text field | Mandatory. Renamed from "Team Name." |
+| Roster Type | Dropdown: Sport / Non-sport | New 2026-12-16 — see open item below. |
+| Sport | Dropdown | Shown only if Roster Type = Sport. |
+| Age (Category) | Optional | Reinstated 2026-12-16, reversing the 2026-11-30 decision to drop it from creation; now optional rather than captured-and-required. |
+| Gender (Category) | Optional | Same reinstatement/reversal as Age. |
+| Include me as member | Checkbox | New 2026-12-16 — turns the creator's already-confirmed right to play on their own Roster (§9.8.2) into an explicit creation-time action. |
+| Add User (Individual) | Inline add | New 2026-12-16 — see open item below. |
+
+**Open items on the field list above, not yet resolved:**
+- **Roster Type = Non-sport** has no defined downstream use — "Apply as
+  Team" is specifically a Sport Discipline action (§7.10.8 step 3 below);
+  what a Non-sport Roster is for, and where it surfaces, is undesigned.
+  Flagged, not blocking.
+- **Age/Gender's relationship to Eligibility** (§7.9.4, Master-Admin-owned,
+  per-Discipline, checked per member at Joining Form fill) is unstated —
+  treat these two fields as descriptive/filterable Roster metadata only,
+  not a new enforcement path, until clarified.
+- **Add User (Individual) at creation** — whether this supplements the
+  existing post-creation Search & Invite step (below) or replaces it as
+  the primary way to build a roster is unclear. Documented below as
+  supplementing it.
+
+**2. Manage Roster — build the membership:**
+- **Search & Invite** — search all registered ATOM Individuals by
+  name/email/mobile, send membership invitations.
+- Already-registered invitees see the invite under **My Rosters →
+  Invitations**, Accept/Reject. Not-yet-registered invitees get an
+  email/mobile link, register, then see the same pending invitation.
+- Accepted invitees become confirmed Roster members; creator tracks
+  status live in Manage Roster.
+
+**3. Apply as Team:**
+- Captain/Manager goes to Explore Industry → opens a target
+  Project/Open Event → clicks **Apply as Team** → selects one of their
+  Rosters.
+- **Roster-size validation (hard block)** — the Roster's member count
+  must **exactly equal** the target Discipline's Playing (Master-Admin-
+  fixed) + Reserve (Industry-set, §7.10.5) total. No partial-roster
+  subset applications. A mismatch blocks Submit with a validation
+  message; no proceed-anyway option.
+- On a valid match, ATOM **immediately creates a Draft Team Application**
+  (`Draft — Awaiting Member Registrations`), snapshotting the Roster as
+  of that moment (a later Roster edit does not retroactively change an
+  already-snapshotted Draft).
+
+**4. Per-member Joining Form fill (self-fill only, no proxy-fill):**
+- Every Roster member who hasn't already registered for this Project's
+  Sport is notified and completes **their own** Sport-scoped Joining Form
+  (§7.10.4) — same locked eligibility fields, same Discipline-conditional
+  validation, as a direct Self-Register would use.
+- The Captain/Manager **cannot** fill a member's data on their behalf —
+  rejected to preserve ATOM's self-attestation trust model (no "fill on
+  someone else's behalf" mechanism exists anywhere in Open mode).
+- A member who fails the target Discipline's Eligibility check never
+  reaches "Registered"; the whole Team Application hard-blocks on one
+  ineligible member (no "proceed with a flagged member" option). The
+  Captain must **swap** that member via Manage Roster before the Draft
+  can proceed — already-completed members keep their status, no full
+  reset.
+
+**5. Tracking, both sides:**
+- **Captain/Manager — "My Applications":** each Draft shows the target
+  event, the frozen Roster, and a live per-member checklist
+  (Registered/Pending). Captain can **nudge** (resend notification) or
+  **swap** a stuck member.
+- **Individual member — "My Rosters" → "Registration Requests":**
+  "Complete your registration for [Project], requested because [Roster]
+  applied to [Event]." Opens the same Sport-scoped Joining Form.
+- The Draft is **private until Submit** — never visible on the
+  Industry/Dashboard side in any partial form.
+- **Expiry** ties to the entry's Closing Date (§7.10.5) — a Draft can no
+  longer be Submitted past that date, same mechanism as Self-Register
+  closing.
+
+**6. Final Submission:**
+- Submit is disabled until the per-member checklist hits **100%** —
+  Captain included, if the Captain checked "Include me as member."
+- Once enabled, the Captain clicks **Submit**. There is **no** separate
+  Industry Team Application Form, document upload, or declaration step
+  at this point — dropped; the per-member checklist reaching 100% is the
+  only gate.
+- The Draft flips to **"Submitted — pending Nomination"** and lands in
+  the flat applicant pool for that Discipline — this is the Team
+  equivalent of Self-Register, not a separate approval step. Nomination
+  (§7.10.6) is still the one place a Roster is actually picked to play.
+
+**Still open, raised in the same working session, none resolved — carry
+forward, do not treat as decided:**
+1. **Roster-invite discoverability / "Connections" feature.** Whether
+   Search & Invite is too indirect (invitees don't know where to find the
+   invitation) warrants a deep-link notification fix, a Facebook-style
+   mutual "Connections" feature, or a narrower "Trusted Teammates" list —
+   unresolved, no direction chosen.
+2. **Captain proxy-fill option.** Whether the Captain should be able to
+   choose proxy-fill (entering every member's data themselves) instead of
+   the self-fill flow above — raised, pushed back on (breaks
+   self-attestation, no precedent in Open mode), not resolved either way.
+3. **Industry-level proxy-fill toggle.** The same question as #2, framed
+   as an Industry-set per-Project toggle instead of a Captain choice —
+   also raised, also unresolved.
 
 ---
 
@@ -1616,6 +2274,15 @@ Implications to keep in mind for any future design:
   proposal must respect all three, not just role checks.
 - Isolation is enforced at three nested levels: **Workspace
   isolation**, **Project isolation**, **Functional Area isolation**.
+- **Functional Area isolation now also applies to Individuals**, not only
+  Institutions. The mandatory **Functional Area Scope** on the Individual
+  invite/accept flow (§7.7.1–§7.7.2, Phase 1.5) maps an Individual to one
+  or more Functional Areas; the Individual's single global Role (§7.7.2)
+  resolves its capabilities **within those scoped FA(s) only**. Scope is
+  an isolation mapping, **not** a new RBAC axis and not per-FA role
+  variation. Where the Individual sits under an Institution, Scope is
+  read-only and live-derived from that Institution's FA assignment (§7.7.2
+  Case B). Previously only Institutions carried an FA scope to isolate on.
 - **Audit logs** capture actions across the platform.
 - Never flatten permissions — do not propose a shortcut that collapses
   RBAC/PBAC/ABAC into a simpler single check.
@@ -1721,9 +2388,18 @@ short-circuited by a feature design:
 - A participant joins a Project either by applying (then Industry
   accepts/rejects) or by being invited by the Industry (then the
   participant accepts/rejects) — see [§7.7](#77-project-joining-flow).
-- Individual grants are User Type + Role based; Institution grants are
-  Functional-Area based and full-access in Phase 1 (no FA-scoped roles
-  until a later phase).
+- Individual grants are User Type + Role based **and now also
+  Functional-Area-scoped**, via a mandatory **Functional Area Scope** on
+  the Individual invite/accept flow (Phase 1.5, added 2026-11-19, §7.7.1–
+  §7.7.2): the Role stays a single global capability set and Scope only
+  determines which Functional Area(s) it applies within (§10). When the
+  Individual is placed under an Institution, Scope is read-only and
+  live-derived from that Institution's FA assignment (§7.7.2 Case B).
+  Institution grants are Functional-Area based and full-access in Phase 1
+  (no FA-scoped roles until a later phase, §7.7.3). *Amends the earlier
+  rule "Individual grants are User Type + Role based; Institution grants
+  are Functional-Area based" — Individual grants are now Functional-Area
+  scoped too, while Role-based capability resolution is unchanged.*
 - **Industry can never join a Project as a participant** — it is
   exclusively the Project-creating and inviting party.
 - Modules (AMS, TMS, etc.) are independently-developed systems
@@ -1747,10 +2423,12 @@ short-circuited by a feature design:
   must already have joined the Project via §7.7. Flow Builder Nomination/
   Team materialisation into core Rosters is Phase 2, gated on resolving
   the exact-match withdrawal/reserve-promotion brittleness (§7.9.8).
-- **Flow Builder — Registration & Quota Setup** has four fixed,
-  system-defined nodes: Sports Setup → Registration Setup → Quota Setup →
-  Registration & Nomination, each Pending → Configured → Published
-  (§7.9).
+- **Flow Builder — Registration & Quota Setup** has five fixed,
+  system-defined nodes: User Type Setup → Sports Setup → Registration
+  Setup → Quota Setup → Registration & Nomination, each Pending →
+  Configured → Published (§7.9). User Type Setup is documented at §7.9.10
+  (added after the others were already numbered — see §7.9's numbering
+  note) but **runs first**.
 - The **sports taxonomy (Sport → Discipline, Discipline the leaf) is
   Master-Admin-owned**; Discipline carries Gender, Type, a fixed
   playing-member count, and Eligibility criteria. Industry Sports Setup
@@ -1786,18 +2464,31 @@ short-circuited by a feature design:
   invite. An expired Flow Builder Registration Invite **auto-releases its
   `Σ (Q + R)` slot** (§7.9.8). No org-level default/max policy and no
   symmetric expiry on Join Requests in v1 (§7.7.6).
-- **Registration Setup has two parallel tracks (Decided 2026-11-12):**
-  **Option 1 (Sports-Based)** — Sport-scoped Joining Forms with MA-locked
-  eligibility — and **Option 2 (Non-sport)** — User-Type-keyed forms, no
-  Sport axis, no eligibility section, **quota-exempt in v1**. Both coexist
-  in one Project (§7.9.2).
+- **User Type Setup is Flow Builder's new first node (Decided 2026-12-12,
+  §7.9.10).** Enables all 8 library User Types project-wide and sets a
+  per-Type Registration Type (User Type level / Sub-Type level); User
+  Type level hides the Sub-Type catalogue for that Type everywhere, not
+  just in Registration Setup.
+- **Registration Setup has two branches, both inside Flow Builder
+  (Decided 2026-12-12 — reverses the 2026-12-02 entry below).** A
+  Sport-bound branch (`Sport → User Type/Sub-Type → Joining Form`, MA-
+  locked eligibility) and a non-sport branch (`User Type → Sub-Type →
+  Joining Form`, no Sport axis, Industry-palette-only, quota-exempt) now
+  coexist in the same node (§7.9.2). The Project page's "Manage
+  Registration" button (§7.7.7) deep-links into the non-sport branch
+  rather than opening its own screen. **Quota Bound** (quota-bearing vs.
+  exempt) is a per-`Sport × User Type/Sub-Type` toggle set here, resolving
+  Official's previously-inconsistent quota status as an explicit
+  per-Project, per-Sport choice. The "Option 1 / Option 2" terminology
+  stays retired — call them the sport-bound and non-sport branches.
 - **Registration opening is per-Sport and Industry-gated (Decided
   2026-11-12).** An explicit "Open Registration" toggle per Sport
   (available once that Sport's Level 2 / Open Quota Publishes;
-  Min-enforcement / no-override unchanged), plus a separate toggle for
-  Option 2, supersedes the automatic whole-node Level 2 rollup as the
-  *opening* trigger. Option 2 has no Nomination step; its
-  Institution-mediation is a per-User-Type flag (§7.9.8).
+  Min-enforcement / no-override unchanged) supersedes the automatic
+  whole-node Level 2 rollup as the *opening* trigger (§7.9.8). The
+  non-sport branch opens via its own per-User-Type Open Registration
+  toggle (§7.9.2), with no Nomination step and a per-User-Type
+  Institution-mediation flag.
 - **Open-event lifecycle (Decided 2026-11-12):** optional Registration
   Deadline alongside Max Entries (close on whichever first); Selection
   method is Manual or Random draw (Industry's choice); explicit
@@ -1816,8 +2507,8 @@ Use these terms exactly; do not substitute synonyms in product
 documentation, UI copy, or code without explicit instruction:
 
 `Industry` · `Institution` · `Individual` · `Functional Area` ·
-`Sub Functional Area` · `Workspace` · `Role Switcher` · `Roster` ·
-`Roster Management`
+`Functional Area Scope` · `Sub Functional Area` · `Workspace` ·
+`Role Switcher` · `Roster` · `Roster Management`
 
 **Do not replace "Industry" with "Organisation"** unless explicitly
 instructed — this substitution has been explicitly rejected as a
@@ -1834,27 +2525,45 @@ Functional Areas · User Types · Dynamic Forms · Invitations · Join
 Requests · Command (force-join mechanics + `P-COMMAND-OBLIGATION`, §7.7.5) ·
 Tasks · Notifications · Audit · Module assignment
 
-**Flow Builder — Registration & Quota Setup v1 (§7.9).** Sports Setup
-(enable-only over the Master-Admin Sports Library), Registration Setup
-(Sport-scoped Joining Forms + Project-wide Mode of Registration), Quota
-Setup (Eligibility → Level 1 → Level 2, plus Open Quota for Open
-Projects), and Registration & Nomination (contingent Registration,
-Individual-only Nomination, Registration Status Dashboard). Also included
-(Decided 2026-11-12): the **Option 1 (Sports-Based) / Option 2
-(Non-sport) Registration Setup split** (§7.9.2), the **per-Sport
-Industry "Open Registration" toggle** replacing the automatic whole-node
-rollup as the opening trigger (§7.9.8), and the **Open-event lifecycle**
-(deadline, Manual/Random-draw Selection, pending/closed states,
-pre-Selection reopen, manual Reserve promotion with slot-reopen,
-Selection-outcome notifications — §7.9.7), and (Decided 2026-11-13,
-supersedes 2026-11-12's "both paths" resolution) **Team-under-Open as a
-persistent "My Teams" entity** — captain-led only, free-agent path
-dropped, Quota Setup collapsed to three fields (Max Teams that can apply,
-Max Playing Team, Max/Min Reserve per team) — §7.9.7.
+**Flow Builder — Registration & Quota Setup v1 (§7.9).** Five nodes:
+**User Type Setup** (§7.9.10, Decided 2026-12-12 — enables all 8 library
+User Types project-wide, sets per-Type Registration Type/User-Type-level
+vs. Sub-Type-level), Sports Setup (enable-only over the Master-Admin
+Sports Library), Registration Setup (two branches as of 2026-12-12 — a
+Sport-bound tree with Project-wide Mode of Registration, and a non-sport
+branch with its own per-User-Type Open Registration toggle, both inside
+Flow Builder, §7.9.2), Quota Setup (Eligibility → Level 1 → Level 2, plus
+Open Quota for Open Projects), and Registration & Nomination (contingent
+Registration, Individual-only Nomination, Registration Status Dashboard).
+Also included (Decided 2026-11-12): the **per-Sport Industry "Open
+Registration" toggle** replacing the automatic whole-node rollup as the
+opening trigger (§7.9.8), and the **Open-event lifecycle** (deadline,
+Manual/Random-draw Selection, pending/closed states, pre-Selection
+reopen, manual Reserve promotion with slot-reopen, Selection-outcome
+notifications — §7.9.7), and (Decided 2026-11-13, supersedes 2026-11-12's
+"both paths" resolution) **Team-under-Open as a persistent "My Teams"
+entity** — captain-led only, free-agent path dropped, Quota Setup
+collapsed to three fields (Max Teams that can apply, Max Playing Team,
+Max/Min Reserve per team) — §7.9.7.
 *Placed in Phase 1 as the source ideation consistently calls it "v1" but
 never named a phase number — confirm.* The Master Admin Sports Library
 authoring surface itself is a separate build, out of Flow Builder scope
 (§7.9.1).
+
+**"Manage Registration" deep-link (§7.7.7, Decided 2026-12-12 —
+supersedes the 2026-12-02 standalone-surface version below).** A button
+on Project → User Management → Individual that now deep-links into Flow
+Builder's Registration Setup, scoped to the non-sport branch, rather than
+opening its own authoring screen. In-product helper text (Registration
+Setup node + this button) is still a requirement; exact copy/placement is
+not yet designed (backlog).
+
+*Superseded 2026-12-12, kept for history:* the 2026-12-02 version of this
+item built "Manage Registration" as its own standalone authoring screen
+(enable non-sport User Types/Sub-Types, build Joining Forms with
+Industry-palette-only fields, Publish, per-User-Type Open Registration
+toggle) — functionally the same capability, now delivered inside Flow
+Builder's Registration Setup instead of as a separate surface.
 
 ### Phase 1.5
 
@@ -1938,9 +2647,10 @@ cross-Project performance history for Individuals (§9)
 | **Project** | A unit of work owned by an Industry; either the single per-Industry Default Project or one of many time-bound Event Projects. |
 | **Functional Area (FA)** | A subdivision of a Project; the operational unit that Institutions are assigned to execute. |
 | **Sub Functional Area** | A subdivision of a Functional Area, containing Task Boards and Tasks. |
+| **Functional Area Scope (FA Scope)** | The mandatory mapping, on the Individual invite/accept flow (§7.7.1–§7.7.2, Phase 1.5), of an Individual to one or more of a Project's Functional Areas — the isolation layer (§10) that scopes *which* FA(s) the Individual's single global Role acts within. **Not** a per-FA role model: Role stays one global capability set; Scope only narrows where it applies. A mandatory multi-select set by the Industry when the Individual is directly under the Industry (Case A); read-only and live-derived from the parent Institution's current FA assignment when the Individual is placed under an Institution (Case B). Here, as everywhere in this document, "FA" = **Functional Area** (never Federation/Association), consistent with §3.1/§13. |
 | **Command** | A registration mode stronger than Invitation; joins the target (Individual or Institution) immediately and unconditionally — cannot be rejected. A commanded member is *Active* or *Active — Details Pending* (outstanding form), the latter enforced by the narrow-only ABAC policy `P-COMMAND-OBLIGATION` (narrows data-dependent actions; auto-locks on deadline breach, no escalation). Existing ATOM users/orgs only; reversible via Remove; fully audited. See §7.7.5. |
 | **RBAC / PBAC / ABAC** | Role-, Policy-, and Attribute-Based Access Control — applied together, never singly, to every permission check. |
-| **User Type** | A per-Project functional classification for an Individual applicant/invitee (e.g. Athlete, Coach, Support Staff). Defined by the Industry per Project (§7.6). |
+| **User Type** | A functional classification for an Individual applicant/invitee, **enabled** project-wide in Flow Builder's **User Type Setup** node (§7.9.10) from an **8-Type system-defined library** (Athlete · Support Staff · Official · Operations & Administration · Media · Volunteer · Sponsor / Commercial Partner · Delegation) — the Industry never invents a new top-level Type (§7.6). **Coach is a Support Staff Sub-Type, not a top-level Type** (confirmed 2026-12-02). Sub-Types/Joining Forms are project-specific; User Type Setup also sets, per Type, whether registration drills to Sub-Type level at all. Quota-bearing vs. quota-exempt is decided **per `Sport × User Type/Sub-Type` entry in Registration Setup** (§7.9.2), not as a fixed per-Type assignment. Full list + open items: `ideation/2026-12-02-atom-user-type-library.md`; User Type Setup design: `ideation/atom-flow-builder-user-type-setup.md`. |
 | **Role (Project)** | The permission-mapping axis assigned to an Individual alongside User Type when invited to a Project — distinct from User Type, which is purely classificatory. |
 | **Requests & Invitations page** | The page where an Individual (or Institution) tracks the status of Projects they've applied to and invitations they've received. Invite rows show `expires_at` + a live countdown, sort by soonest-expiring, filter by status including **Expired**, and keep expired rows visible but greyed and non-actionable (§7.7.6). |
 | **Expires on** | The optional per-invite deadline field (§7.7.6) after which an invite can no longer be accepted, moving it to the terminal **Expired** state. Stored as an absolute UTC `expires_at`, cut at end-of-day in the Project/Industry timezone; blank = never expires. Applies to all invite types (Industry→Individual, Industry→Institution, Institution→member, Flow Builder Registration Invite) and to Master Admin invites. Deliberately not called "Deadline" (reserved for Command, §7.7.5) or "window" (Nomination, §7.9.8). |
@@ -1952,11 +2662,12 @@ cross-Project performance history for Individuals (§9)
 | **Project Progress** | A backend-computed, read-only percentage per Project, `(Completed Tasks / Total Tasks) × 100`, counting Task Board Tasks (Phase 1.5, §7.5). Completed = status Completed; Total = all Tasks except status Cancelled (Reopen counts toward Total, not Completed). New Project = 0%; rounded to nearest integer; never manually set. Some UI copy calls Tasks "Tickets" — Task is canonical (§13). Replaces the retired Phase 1 FA-based progress model. |
 | **Roster** | A durable, Project-level, cross-module-shareable group of Individual members — not Functional-Area-scoped, optionally tagged with a Sport/Discipline — created/owned by an Industry, FA-scoped Institution, or permitted Individual, and referenced by modules via `roster_id` rather than copied (base-platform, Phase 1.5, §8.6). Distinct from a Flow Builder **Team** instance (role-slot structure, §7.9.8) or **Nomination** Main/Reserve zone, which may materialise into a Roster in Phase 2 but aren't Rosters themselves until then; also distinct from **Contingent**, which names the registering Institution, not a group of people. |
 | **Roster Management** | The Project-level page (between Task Board and User Management) where Rosters are created, edited, and managed; paired with the Individual-workspace **My Rosters** page (§8.6). |
-| **Flow Builder** | The Industry's Project-configuration tool, with two tabs: Hierarchy Setup (§7.9.0 — a Command-only, node-based canvas for FA/Institution/Individual participation structure) and Registration & Quota Setup. The latter has four fixed nodes (Sports Setup → Registration Setup → Quota Setup → Registration & Nomination), each Pending/Configured/Published (§7.9). |
+| **Flow Builder** | The Industry's Project-configuration tool, with two tabs: Hierarchy Setup (§7.9.0 — a Command-only, node-based canvas for FA/Institution/Individual participation structure) and Registration & Quota Setup. The latter has five fixed nodes (User Type Setup → Sports Setup → Registration Setup → Quota Setup → Registration & Nomination), each Pending/Configured/Published (§7.9). |
+| **User Type Setup** | Flow Builder's first node (§7.9.10, added 2026-12-12, runs before Sports Setup despite its out-of-sequence section number): enables the 8 library User Types project-wide and sets, per Type, Registration Type (User Type level / Sub-Type level) — the latter governing whether Registration Setup's tree, Quota Setup's Team breakdown, and the Dashboard's Sub-Type column drill into Sub-Type for that Type at all. |
 | **Discipline** | The leaf of the Master-Admin-owned sports taxonomy (Sport → Discipline; e.g. "Cricket Mens Senior"). Carries Gender, Type (Individual/Double/Team), a fixed playing-member count, and Eligibility criteria. Replaces the older "Event" term throughout Flow Builder (§7.9.1). |
 | **Sports Library** | The Master-Admin-owned catalog of Sports and Disciplines (system-seeded, extendable); a subset is assigned per Industry ("My Sports Library"). Its authoring surface is out of Flow Builder scope (§7.9.1). |
 | **Sports Setup** | The enable-only Flow Builder node where an Industry toggles which assigned Disciplines are active for a Project — no authoring (§7.9.1). |
-| **Registration Setup** | The Flow Builder node defining who can join and what they submit, as a Sport → User Type → Sub-Type → Joining Form tree; Joining Forms are Sport-scoped and auto-lock Master-Admin eligibility fields (§7.9.2). |
+| **Registration Setup** | The Flow Builder node defining who can join and what they submit. Two branches (§7.9.2): a Sport-bound tree (Sport → User Type → Sub-Type → Joining Form, Sport-scoped, auto-locked Master-Admin eligibility fields) and a non-sport branch (User Type → Sub-Type → Joining Form, no Sport axis, quota-exempt). Consumes the catalogue User Type Setup (§7.9.10) already enabled. |
 | **Mode of Registration** | A single Project-wide Open/Closed toggle (default Closed) at the top of Registration Setup. Closed = Invite + Manual only; Open adds Self-Register and switches quota to Open Quota, Nomination to Selection (§7.9.3). |
 | **Quota Setup** | The Flow Builder node running Eligibility → Level 1 (Overall Quota) → Level 2 (Contingent Allocation) for Closed, or Eligibility → Open Quota → Selection for Open. No Level 3 (§7.9.4–7.9.7). |
 | **Eligibility (Quota Setup)** | Master-Admin-owned Age/Gender/custom criteria attached to a Discipline; a read-only echo on the Industry-facing screen. Gates every registration method automatically (§7.9.4). |
@@ -1964,7 +2675,9 @@ cross-Project performance history for Individuals (§9)
 | **Self-Register** | An Open-mode registration method where an Individual submits the Joining Form directly, with no Institution action or approval (§7.9.3, §7.9.8). |
 | **Registration & Nomination** | The final Flow Builder node: a contingent Institution registers users against its Level 2 allocation, then (Individual-only) nominates them into Discipline Main/Reserve zones; Team fills role-slots at Registration and skips Nomination (§7.9.8). |
 | **Selection** | The Open-mode equivalent of Nomination: run once on the flat self-registered pool by Industry or a permitted Institution, filling Main/Reserve zones against the Selection target; no per-Institution split. Method is **Manual** (drag-and-drop) or **Random draw** (auto-populates the same zones), Industry's choice per instance (§7.9.7). |
-| **Option 1 / Option 2 (Registration Setup)** | The two parallel, coexisting Registration Setup branches (§7.9.2). **Option 1 — Sports-Based:** Sport-scoped Joining Forms (`Sport → User Type → Sub-Type → Form`) with MA-locked eligibility; governed by the Open/Closed Mode of Registration and quota. **Option 2 — Non-sport:** User-Type-keyed forms with no Sport axis and no eligibility section (Official, Support Staff, Volunteer, Media, Sponsor, etc.), quota-exempt in v1, opened by its own toggle and with no Nomination step. |
+| **Option 1 / Option 2 (Registration Setup)** | **Retired terminology, labels never revived.** The 2026-11-12 model split Registration Setup into two parallel branches — Option 1 (Sports-Based) and Option 2 (Non-sport). On 2026-12-02 Option 2 was removed from Flow Builder to a standalone "Manage Registration" surface (§7.7.7); on 2026-12-12 that was reversed and both branches now live inside Registration Setup again (§7.9.2) — functionally back to the 2026-11-12 shape, but call them the **sport-bound** and **non-sport** branches, not "Option 1 / Option 2." |
+| **Manage Registration (deep-link)** | A button on Project → User Management → Individual (§7.7.7) that deep-links into Flow Builder's Registration Setup, scoped to the non-sport branch — not a standalone authoring screen (reversed from its 2026-12-02 design, Decided 2026-12-12). Kept for discoverability; one real authoring surface (Registration Setup, §7.9.2), two entry points. |
+| **Manage Registration** | The non-participant registration surface on the Project page's User Management → Individual tab (§7.7.7): a toolbar button opening a drawer where the Industry enables a non-sport User Type/Sub-Type (from the §15 User Type Library, no Sport parent), builds its Joining Form (Industry palette only, no MA-locked eligibility), Publishes it, and flips a per-User-Type "Open Registration" toggle for self-serve Apply (Invite works regardless). Quota-exempt, no Nomination. Replaces the former Flow-Builder "Option 2" (Decided 2026-12-02). |
 | **My Teams** | A persistent, ATOM-wide team entity (name, Sport, Gender/Age category, roster via search-and-invite), built once by an Individual and reusable across Projects/events — not a Flow Builder canvas. The sole entry mechanism for Team-under-Open: a Team Manager (the creator, no new Role/User Type) Applies as Team with a roster that must exactly match the target Discipline's Playing + Reserve total (Decided 2026-11-13, §7.9.7). |
 
 ---
